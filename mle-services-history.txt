@@ -1,0 +1,45 @@
+MLE Services - Complete History
+=================================
+
+Historical LRO Services (2022-2023)
+------------------------------------
+2022:
+- tooth-modeling-lro - July 21, 2022
+- cbctai-panoramic-curve-proposal-lro - September 28, 2022
+
+2023:
+- di-orientation - April 19, 2023 (REMOVED December 9, 2025) (replaced by ai-scan-orientation-lro)
+- margin-line-detection-lro - June 27, 2023
+
+
+Current MLE-Owned Services Timeline (Excluding Workers & Storage)
+------------------------------------------------------------------
+
+2024 (3 services)
+-----------------
+LRO Services:
+1. ai-scan-orientation-lro - November 4, 2024 (replaced di-orientation)
+2. cbct-segmentation-lro - December 2, 2024
+
+2025 (6 services)
+-----------------
+LRO Services:
+1. di-comparison - August 21, 2025 (originally di-comparison-lro)
+2. di-segmentation-lro - September 11, 2025
+3. parl-detection - September 30, 2025
+4. parl - October 9, 2025
+5. tooth-recognition - October 22, 2025
+6. di-di-matching - December 3, 2025
+
+2026 (3 services)
+-----------------
+LRO Services:
+1. cbct-anatomy-segmentation (originally cbct-segmentation-lro) - February 2, 2026
+2. di-dx-matching-computation - March 20, 2026
+3. cbct-panoramic-curve-proposal (originally cbctai-panoramic-curve-proposal-lro) - April 10, 2026
+
+Timeline:
+- 2022-2023: Initial LRO services (4, with di-orientation later replaced by ai-scan-orientation-lro)
+- 2024: New generation LRO services begin (3)
+- 2025: Major LRO expansion with 6 new services
+- 2026: Continued growth with newer use cases (anatomy segmentation, DI-DX matching, panoramic curve)

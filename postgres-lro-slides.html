@@ -455,7 +455,7 @@
         }
 
         .timeline-label {
-            min-width: 120px;
+            min-width: 180px;
             font-weight: bold;
             font-size: 0.9em;
         }
@@ -484,13 +484,16 @@
             align-items: center;
             justify-content: center;
             color: white;
-            font-size: 0.75em;
+            font-size: 0.6em;
             font-weight: bold;
             border-right: 2px solid rgba(255,255,255,0.3);
+            padding: 0 5px;
+            overflow: hidden;
+            white-space: nowrap;
         }
 
         .timeline-segment.instant {
-            width: 10%;
+            width: 20%;
             background: rgba(0, 179, 136, 0.9);
             left: 0;
             animation: timelineInstant 0.5s ease-out forwards;
@@ -499,13 +502,13 @@
         .timeline-segment.queue {
             width: 20%;
             background: rgba(0, 102, 255, 0.8);
-            left: 10%;
+            left: 20%;
         }
 
         .timeline-segment.processing {
-            width: 50%;
+            width: 40%;
             background: rgba(123, 95, 255, 0.8);
-            left: 30%;
+            left: 40%;
             animation: timelineProcess 2s ease-in-out 0.5s forwards;
         }
 
@@ -1683,47 +1686,8 @@
 
     <div class="sections-overlay" id="sectionsOverlay">
         <h3>📑 Navigate Sections</h3>
-        <ul class="section-list">
-            <li class="section-item" onclick="goToSection(0)">
-                <span class="section-number">▶</span>
-                <span class="section-title">Title</span>
-            </li>
-            <li class="section-item" onclick="goToSection(1)">
-                <span class="section-number">📋</span>
-                <span class="section-title">Agenda</span>
-            </li>
-            <li class="section-item" onclick="goToSection(2)">
-                <span class="section-number">1.</span>
-                <span class="section-title">Introduction</span>
-            </li>
-            <li class="section-item" onclick="goToSection(6)">
-                <span class="section-number">2.</span>
-                <span class="section-title">Core Concepts</span>
-            </li>
-            <li class="section-item" onclick="goToSection(11)">
-                <span class="section-number">3.</span>
-                <span class="section-title">Major Features</span>
-            </li>
-            <li class="section-item" onclick="goToSection(19)">
-                <span class="section-number">4.</span>
-                <span class="section-title">Architecture Overview</span>
-            </li>
-            <li class="section-item" onclick="goToSection(24)">
-                <span class="section-number">5.</span>
-                <span class="section-title">Work Item Lifecycle</span>
-            </li>
-            <li class="section-item" onclick="goToSection(34)">
-                <span class="section-number">6.</span>
-                <span class="section-title">Evolution Timeline</span>
-            </li>
-            <li class="section-item" onclick="goToSection(42)">
-                <span class="section-number">7.</span>
-                <span class="section-title">Usage Patterns</span>
-            </li>
-            <li class="section-item" onclick="goToSection(49)">
-                <span class="section-number">8.</span>
-                <span class="section-title">Summary & Questions</span>
-            </li>
+        <ul class="section-list" id="sectionList">
+            <!-- Dynamically populated by JavaScript -->
         </ul>
         <div class="close-hint">
             Click anywhere outside or press ESC to close
@@ -1734,17 +1698,18 @@
         <div class="slides">
 
             <!-- TITLE SLIDE -->
-            <section class="center" data-background-gradient="linear-gradient(to bottom, #0066FF, #1e1e1e)">
+            <section class="center" data-background-gradient="linear-gradient(to bottom, #0066FF, #1e1e1e)" data-section-nav="▶|Title">
                 <h1>Postgres LRO</h1>
                 <h3>Production-Grade Long-Running Operations Framework</h3>
                 <p style="margin-top: 60px;">A comprehensive guide to architecture, features, and evolution</p>
             </section>
 
             <!-- TABLE OF CONTENTS -->
-            <section>
+            <section data-section-nav="📋|Agenda">
                 <h2>Agenda</h2>
                 <ol>
-                    <li>Introduction & Problem Statement</li>
+                    <li>Introduction</li>
+                    <li>The Foundation (MLE Services Evolution)</li>
                     <li>Core Concepts</li>
                     <li>Major Features</li>
                     <li>Architecture Overview</li>
@@ -1755,7 +1720,7 @@
             </section>
 
             <!-- SECTION 1: INTRODUCTION -->
-            <section class="center" data-background-color="#0066FF">
+            <section class="center" data-background-color="#0066FF" data-section-nav="1.|Introduction">
                 <h1>1. Introduction</h1>
                 <h3>The Challenge of Long-Running Operations</h3>
             </section>
@@ -1780,6 +1745,288 @@
                     <div class="feature-box">
                         <h4>🚀 Current Version</h4>
                         <p>v1.15.0 with worker versioning & soft delete</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 2: THE FOUNDATION -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="2.|The Foundation">
+                <h1>2. The Foundation</h1>
+                <h3>MLE Services Evolution Timeline (2022-2026)</h3>
+            </section>
+
+            <section>
+                <h2>Services Timeline: 2022</h2>
+                <div style="position: relative; padding: 40px 0;">
+                    <div style="position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; background: linear-gradient(to bottom, #7B5FFF, #0066FF); transform: translateX(-50%);"></div>
+
+                    <div class="fragment fade-up" style="display: flex; align-items: center; margin: 30px 0; position: relative;">
+                        <div style="flex: 1; text-align: right; padding-right: 40px;">
+                            <div style="font-size: 0.7em; color: #999; margin-bottom: 5px;">July 21, 2022</div>
+                        </div>
+                        <div style="width: 20px; height: 20px; background: #7B5FFF; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 3px #7B5FFF; z-index: 10;"></div>
+                        <div style="flex: 1; padding-left: 40px;">
+                            <div style="background: linear-gradient(135deg, rgba(123,95,255,0.1) 0%, rgba(0,102,255,0.1) 100%); padding: 15px 20px; border-radius: 8px; border-left: 4px solid #7B5FFF;">
+                                <strong style="color: #7B5FFF;">tooth-modeling-lro</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="fragment fade-up" style="display: flex; align-items: center; margin: 30px 0; position: relative;">
+                        <div style="flex: 1; text-align: right; padding-right: 40px;">
+                            <div style="font-size: 0.7em; color: #999; margin-bottom: 5px;">September 28, 2022</div>
+                        </div>
+                        <div style="width: 20px; height: 20px; background: #7B5FFF; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 3px #7B5FFF; z-index: 10;"></div>
+                        <div style="flex: 1; padding-left: 40px;">
+                            <div style="background: linear-gradient(135deg, rgba(123,95,255,0.1) 0%, rgba(0,102,255,0.1) 100%); padding: 15px 20px; border-radius: 8px; border-left: 4px solid #7B5FFF;">
+                                <strong style="color: #7B5FFF;">cbctai-panoramic-curve-proposal-lro</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>Services Timeline: 2023</h2>
+                <div style="position: relative; padding: 40px 0;">
+                    <div style="position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; background: linear-gradient(to bottom, #7B5FFF, #0066FF); transform: translateX(-50%);"></div>
+
+                    <div class="fragment fade-up" style="display: flex; align-items: center; margin: 30px 0; position: relative;">
+                        <div style="flex: 1; text-align: right; padding-right: 40px;">
+                            <div style="font-size: 0.7em; color: #999; margin-bottom: 5px;">April 19, 2023</div>
+                        </div>
+                        <div style="width: 20px; height: 20px; background: #7B5FFF; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 3px #7B5FFF; z-index: 10;"></div>
+                        <div style="flex: 1; padding-left: 40px;">
+                            <div style="background: linear-gradient(135deg, rgba(123,95,255,0.1) 0%, rgba(0,102,255,0.1) 100%); padding: 15px 20px; border-radius: 8px; border-left: 4px solid #7B5FFF; position: relative;">
+                                <strong style="color: #7B5FFF;">di-orientation</strong>
+                                <div style="margin-top: 8px; padding: 8px 12px; background: rgba(244,67,54,0.1); border-radius: 6px; font-size: 0.75em; color: #f44336;">
+                                    ⚠️ Removed Dec 9, 2025 → replaced by ai-scan-orientation-lro
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="fragment fade-up" style="display: flex; align-items: center; margin: 30px 0; position: relative;">
+                        <div style="flex: 1; text-align: right; padding-right: 40px;">
+                            <div style="font-size: 0.7em; color: #999; margin-bottom: 5px;">June 27, 2023</div>
+                        </div>
+                        <div style="width: 20px; height: 20px; background: #7B5FFF; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 3px #7B5FFF; z-index: 10;"></div>
+                        <div style="flex: 1; padding-left: 40px;">
+                            <div style="background: linear-gradient(135deg, rgba(123,95,255,0.1) 0%, rgba(0,102,255,0.1) 100%); padding: 15px 20px; border-radius: 8px; border-left: 4px solid #7B5FFF;">
+                                <strong style="color: #7B5FFF;">margin-line-detection-lro</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>Services Timeline: 2024</h2>
+                <div style="position: relative; padding: 40px 0;">
+                    <div style="position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; background: linear-gradient(to bottom, #FF4B9D, #7B5FFF); transform: translateX(-50%);"></div>
+
+                    <div class="fragment fade-up" style="display: flex; align-items: center; margin: 30px 0; position: relative;">
+                        <div style="flex: 1; text-align: right; padding-right: 40px;">
+                            <div style="font-size: 0.7em; color: #999; margin-bottom: 5px;">November 4, 2024</div>
+                        </div>
+                        <div style="width: 20px; height: 20px; background: #FF4B9D; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 3px #FF4B9D; z-index: 10;"></div>
+                        <div style="flex: 1; padding-left: 40px;">
+                            <div style="background: linear-gradient(135deg, rgba(255,75,157,0.1) 0%, rgba(123,95,255,0.1) 100%); padding: 15px 20px; border-radius: 8px; border-left: 4px solid #FF4B9D;">
+                                <strong style="color: #FF4B9D;">ai-scan-orientation-lro</strong>
+                                <div style="margin-top: 8px; padding: 8px 12px; background: rgba(76,175,80,0.1); border-radius: 6px; font-size: 0.75em; color: #4caf50;">
+                                    🔄 Replaced di-orientation
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="fragment fade-up" style="display: flex; align-items: center; margin: 30px 0; position: relative;">
+                        <div style="flex: 1; text-align: right; padding-right: 40px;">
+                            <div style="font-size: 0.7em; color: #999; margin-bottom: 5px;">December 2, 2024</div>
+                        </div>
+                        <div style="width: 20px; height: 20px; background: #FF4B9D; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 3px #FF4B9D; z-index: 10;"></div>
+                        <div style="flex: 1; padding-left: 40px;">
+                            <div style="background: linear-gradient(135deg, rgba(255,75,157,0.1) 0%, rgba(123,95,255,0.1) 100%); padding: 15px 20px; border-radius: 8px; border-left: 4px solid #FF4B9D;">
+                                <strong style="color: #FF4B9D;">cbct-segmentation-lro</strong>
+                                <div style="margin-top: 8px; padding: 8px 12px; background: rgba(255,193,7,0.1); border-radius: 6px; font-size: 0.75em; color: #ff9800;">
+                                    ↗️ Evolved to cbct-anatomy-segmentation (Feb 2, 2026)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>Services Timeline: 2025 (Part 1)</h2>
+                <div style="position: relative; padding: 40px 0;">
+                    <div style="position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; background: linear-gradient(to bottom, #FFB84D, #FF4B9D); transform: translateX(-50%);"></div>
+
+                    <div class="fragment fade-up" style="display: flex; align-items: center; margin: 25px 0; position: relative;">
+                        <div style="flex: 1; text-align: right; padding-right: 40px;">
+                            <div style="font-size: 0.7em; color: #999;">August 21, 2025</div>
+                        </div>
+                        <div style="width: 20px; height: 20px; background: #FFB84D; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 3px #FFB84D; z-index: 10;"></div>
+                        <div style="flex: 1; padding-left: 40px;">
+                            <div style="background: linear-gradient(135deg, rgba(255,184,77,0.1) 0%, rgba(255,75,157,0.1) 100%); padding: 12px 18px; border-radius: 8px; border-left: 4px solid #FFB84D;">
+                                <strong style="color: #FFB84D;">di-comparison</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="fragment fade-up" style="display: flex; align-items: center; margin: 25px 0; position: relative;">
+                        <div style="flex: 1; text-align: right; padding-right: 40px;">
+                            <div style="font-size: 0.7em; color: #999;">September 11, 2025</div>
+                        </div>
+                        <div style="width: 20px; height: 20px; background: #FFB84D; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 3px #FFB84D; z-index: 10;"></div>
+                        <div style="flex: 1; padding-left: 40px;">
+                            <div style="background: linear-gradient(135deg, rgba(255,184,77,0.1) 0%, rgba(255,75,157,0.1) 100%); padding: 12px 18px; border-radius: 8px; border-left: 4px solid #FFB84D;">
+                                <strong style="color: #FFB84D;">di-segmentation-lro</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="fragment fade-up" style="display: flex; align-items: center; margin: 25px 0; position: relative;">
+                        <div style="flex: 1; text-align: right; padding-right: 40px;">
+                            <div style="font-size: 0.7em; color: #999;">September 30, 2025</div>
+                        </div>
+                        <div style="width: 20px; height: 20px; background: #FFB84D; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 3px #FFB84D; z-index: 10;"></div>
+                        <div style="flex: 1; padding-left: 40px;">
+                            <div style="background: linear-gradient(135deg, rgba(255,184,77,0.1) 0%, rgba(255,75,157,0.1) 100%); padding: 12px 18px; border-radius: 8px; border-left: 4px solid #FFB84D;">
+                                <strong style="color: #FFB84D;">parl-detection</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>Services Timeline: 2025 (Part 2)</h2>
+                <div style="position: relative; padding: 40px 0;">
+                    <div style="position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; background: linear-gradient(to bottom, #FFB84D, #FF4B9D); transform: translateX(-50%);"></div>
+
+                    <div class="fragment fade-up" style="display: flex; align-items: center; margin: 30px 0; position: relative;">
+                        <div style="flex: 1; text-align: right; padding-right: 40px;">
+                            <div style="font-size: 0.7em; color: #999;">October 9, 2025</div>
+                        </div>
+                        <div style="width: 20px; height: 20px; background: #FFB84D; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 3px #FFB84D; z-index: 10;"></div>
+                        <div style="flex: 1; padding-left: 40px;">
+                            <div style="background: linear-gradient(135deg, rgba(255,184,77,0.1) 0%, rgba(255,75,157,0.1) 100%); padding: 12px 18px; border-radius: 8px; border-left: 4px solid #FFB84D;">
+                                <strong style="color: #FFB84D;">parl</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="fragment fade-up" style="display: flex; align-items: center; margin: 30px 0; position: relative;">
+                        <div style="flex: 1; text-align: right; padding-right: 40px;">
+                            <div style="font-size: 0.7em; color: #999;">October 22, 2025</div>
+                        </div>
+                        <div style="width: 20px; height: 20px; background: #FFB84D; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 3px #FFB84D; z-index: 10;"></div>
+                        <div style="flex: 1; padding-left: 40px;">
+                            <div style="background: linear-gradient(135deg, rgba(255,184,77,0.1) 0%, rgba(255,75,157,0.1) 100%); padding: 12px 18px; border-radius: 8px; border-left: 4px solid #FFB84D;">
+                                <strong style="color: #FFB84D;">tooth-recognition</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="fragment fade-up" style="display: flex; align-items: center; margin: 30px 0; position: relative;">
+                        <div style="flex: 1; text-align: right; padding-right: 40px;">
+                            <div style="font-size: 0.7em; color: #999;">December 3, 2025</div>
+                        </div>
+                        <div style="width: 20px; height: 20px; background: #FFB84D; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 3px #FFB84D; z-index: 10;"></div>
+                        <div style="flex: 1; padding-left: 40px;">
+                            <div style="background: linear-gradient(135deg, rgba(255,184,77,0.1) 0%, rgba(255,75,157,0.1) 100%); padding: 12px 18px; border-radius: 8px; border-left: 4px solid #FFB84D;">
+                                <strong style="color: #FFB84D;">di-di-matching</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>Services Timeline: 2026</h2>
+                <div style="position: relative; padding: 40px 0;">
+                    <div style="position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; background: linear-gradient(to bottom, #FFE259, #FFB84D); transform: translateX(-50%);"></div>
+
+                    <div class="fragment fade-up" style="display: flex; align-items: center; margin: 30px 0; position: relative;">
+                        <div style="flex: 1; text-align: right; padding-right: 40px;">
+                            <div style="font-size: 0.7em; color: #999; margin-bottom: 5px;">February 2, 2026</div>
+                        </div>
+                        <div style="width: 20px; height: 20px; background: #FFE259; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 3px #FFE259; z-index: 10;"></div>
+                        <div style="flex: 1; padding-left: 40px;">
+                            <div style="background: linear-gradient(135deg, rgba(255,226,89,0.15) 0%, rgba(255,184,77,0.15) 100%); padding: 15px 20px; border-radius: 8px; border-left: 4px solid #FFE259;">
+                                <strong style="color: #E5A600;">cbct-anatomy-segmentation</strong>
+                                <div style="margin-top: 8px; padding: 8px 12px; background: rgba(76,175,80,0.1); border-radius: 6px; font-size: 0.75em; color: #4caf50;">
+                                    🔄 Evolved from cbct-segmentation-lro
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="fragment fade-up" style="display: flex; align-items: center; margin: 30px 0; position: relative;">
+                        <div style="flex: 1; text-align: right; padding-right: 40px;">
+                            <div style="font-size: 0.7em; color: #999; margin-bottom: 5px;">March 20, 2026</div>
+                        </div>
+                        <div style="width: 20px; height: 20px; background: #FFE259; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 3px #FFE259; z-index: 10;"></div>
+                        <div style="flex: 1; padding-left: 40px;">
+                            <div style="background: linear-gradient(135deg, rgba(255,226,89,0.15) 0%, rgba(255,184,77,0.15) 100%); padding: 15px 20px; border-radius: 8px; border-left: 4px solid #FFE259;">
+                                <strong style="color: #E5A600;">di-dx-matching-computation</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="fragment fade-up" style="display: flex; align-items: center; margin: 30px 0; position: relative;">
+                        <div style="flex: 1; text-align: right; padding-right: 40px;">
+                            <div style="font-size: 0.7em; color: #999; margin-bottom: 5px;">April 10, 2026</div>
+                        </div>
+                        <div style="width: 20px; height: 20px; background: #FFE259; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 0 3px #FFE259; z-index: 10;"></div>
+                        <div style="flex: 1; padding-left: 40px;">
+                            <div style="background: linear-gradient(135deg, rgba(255,226,89,0.15) 0%, rgba(255,184,77,0.15) 100%); padding: 15px 20px; border-radius: 8px; border-left: 4px solid #FFE259;">
+                                <strong style="color: #E5A600;">cbct-panoramic-curve-proposal</strong>
+                                <div style="margin-top: 8px; padding: 8px 12px; background: rgba(76,175,80,0.1); border-radius: 6px; font-size: 0.75em; color: #4caf50;">
+                                    🔄 Evolved from cbctai-panoramic-curve-proposal-lro
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>The Complete Journey</h2>
+                <div style="display: flex; gap: 40px; align-items: flex-end; justify-content: center; margin: 40px 0; height: 350px;">
+                    <div class="fragment" style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
+                        <div style="width: 70px; height: 80px; background: linear-gradient(135deg, #7B5FFF 0%, #0066FF 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.8em; font-weight: bold; box-shadow: 0 4px 12px rgba(123, 95, 255, 0.3);">2</div>
+                        <div style="font-size: 0.7em; color: #666; font-weight: bold;">2022</div>
+                    </div>
+                    <div class="fragment" style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
+                        <div style="width: 70px; height: 80px; background: linear-gradient(135deg, #7B5FFF 0%, #0066FF 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.8em; font-weight: bold; box-shadow: 0 4px 12px rgba(123, 95, 255, 0.3);">2</div>
+                        <div style="font-size: 0.7em; color: #666; font-weight: bold;">2023</div>
+                    </div>
+                    <div class="fragment" style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
+                        <div style="width: 70px; height: 120px; background: linear-gradient(135deg, #FF4B9D 0%, #7B5FFF 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.8em; font-weight: bold; box-shadow: 0 4px 12px rgba(255, 75, 157, 0.3);">3</div>
+                        <div style="font-size: 0.7em; color: #666; font-weight: bold;">2024</div>
+                    </div>
+                    <div class="fragment" style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
+                        <div style="width: 70px; height: 240px; background: linear-gradient(135deg, #FFB84D 0%, #FF4B9D 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.8em; font-weight: bold; box-shadow: 0 4px 12px rgba(255, 184, 77, 0.3);">6</div>
+                        <div style="font-size: 0.7em; color: #666; font-weight: bold;">2025</div>
+                    </div>
+                    <div class="fragment" style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
+                        <div style="width: 70px; height: 120px; background: linear-gradient(135deg, #FFE259 0%, #FFB84D 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.8em; font-weight: bold; box-shadow: 0 4px 12px rgba(255, 226, 89, 0.3);">3</div>
+                        <div style="font-size: 0.7em; color: #666; font-weight: bold;">2026</div>
+                    </div>
+                </div>
+                <div class="fragment" style="margin-top: 50px; padding: 30px; background: linear-gradient(135deg, rgba(0,102,255,0.1) 0%, rgba(123,95,255,0.1) 100%); border-radius: 12px; border: 2px solid #0066FF;">
+                    <div style="text-align: center; font-size: 1.1em; font-weight: bold; color: #0066FF; margin-bottom: 15px;">
+                        📈 16 services • 3 replacements/evolutions • 1 retirement
+                    </div>
+                    <div class="fragment" style="text-align: center; font-size: 0.9em; color: #666;">
+                        This explosive growth and evolution drove the need for a robust, scalable framework
+                    </div>
+                </div>
+                <div class="fragment" style="margin-top: 30px; text-align: center;">
+                    <div style="display: inline-block; padding: 15px 30px; background: linear-gradient(135deg, #0066FF 0%, #7B5FFF 100%); color: white; border-radius: 8px; font-size: 1em; font-weight: bold; box-shadow: 0 4px 16px rgba(0,102,255,0.3);">
+                        → postgres-lro was born 🚀
                     </div>
                 </div>
             </section>
@@ -1829,7 +2076,7 @@
                         <div class="timeline-row">
                             <div class="timeline-label">🟢 Asynchronous:</div>
                             <div class="timeline-bar async">
-                                <div class="timeline-segment instant">Instant Response</div>
+                                <div class="timeline-segment instant">Instant</div>
                                 <div class="timeline-segment queue">Queued</div>
                                 <div class="timeline-segment processing">Worker Processing</div>
                                 <div class="timeline-segment complete">✓ Done</div>
@@ -1842,7 +2089,22 @@
                             <span>↑ Result ready</span>
                         </div>
                     </div>
-                    <div class="flow-diagram fragment" style="margin-top: 20px; position: relative;">
+                </div>
+                <h4>Benefits:</h4>
+                <ul>
+                    <li class="success fragment">✅ Instant response with operation handle</li>
+                    <li class="success fragment">✅ Client can poll for status</li>
+                    <li class="success fragment">✅ Horizontal scaling (add workers)</li>
+                    <li class="success fragment">✅ Automatic retry on failure</li>
+                    <li class="success fragment">✅ Complete operation history</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>The Solution</h2>
+                <h3 class="success">Postgres LRO Flow</h3>
+                <div class="animated-diagram">
+                    <div class="flow-diagram fragment" style="margin-top: 40px; position: relative;">
                         <div class="flow-node client">Client<br/>Request</div>
                         <div class="flow-arrow" style="position: relative;">
                             →
@@ -1861,19 +2123,11 @@
                         <div class="flow-node complete">Result<br/>Ready</div>
                     </div>
                 </div>
-                <h4>Benefits:</h4>
-                <ul>
-                    <li class="success fragment">✅ Instant response with operation handle</li>
-                    <li class="success fragment">✅ Client can poll for status</li>
-                    <li class="success fragment">✅ Horizontal scaling (add workers)</li>
-                    <li class="success fragment">✅ Automatic retry on failure</li>
-                    <li class="success fragment">✅ Complete operation history</li>
-                </ul>
             </section>
 
-            <!-- SECTION 2: CORE CONCEPTS -->
-            <section class="center" data-background-color="#0066FF">
-                <h1>2. Core Concepts</h1>
+            <!-- SECTION 3: CORE CONCEPTS -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="3.|Core Concepts">
+                <h1>3. Core Concepts</h1>
                 <h3>Foundations of the LRO Framework</h3>
             </section>
 
@@ -1996,9 +2250,9 @@ WHERE id = (SELECT ... FOR UPDATE SKIP LOCKED)
 RETURNING *;</code></pre>
             </section>
 
-            <!-- SECTION 3: MAJOR FEATURES -->
-            <section class="center" data-background-color="#0066FF">
-                <h1>3. Major Features</h1>
+            <!-- SECTION 4: MAJOR FEATURES -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="4.|Major Features">
+                <h1>4. Major Features</h1>
                 <h3>Production-Ready Capabilities</h3>
             </section>
 
@@ -2218,9 +2472,9 @@ export REMOTEDEV=bob
 export IS_PRODUCTION=false</code></pre>
             </section>
 
-            <!-- SECTION 4: ARCHITECTURE -->
-            <section class="center" data-background-color="#0066FF">
-                <h1>4. Architecture Overview</h1>
+            <!-- SECTION 5: ARCHITECTURE -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="5.|Architecture Overview">
+                <h1>5. Architecture Overview</h1>
                 <h3>System Components & Data Flow</h3>
             </section>
 
@@ -2405,9 +2659,9 @@ export IS_PRODUCTION=false</code></pre>
                 <p class="smaller"><strong>Garbage Collection:</strong> Items deleted after 30 days (or 24h if soft-deleted) unless persistence mode enabled</p>
             </section>
 
-            <!-- SECTION 5: LIFECYCLE -->
-            <section class="center" data-background-color="#0066FF">
-                <h1>5. Work Item Lifecycle</h1>
+            <!-- SECTION 6: LIFECYCLE -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="6.|Work Item Lifecycle">
+                <h1>6. Work Item Lifecycle</h1>
                 <h3>Deep Dive with Diagrams</h3>
             </section>
 
@@ -2837,9 +3091,9 @@ export IS_PRODUCTION=false</code></pre>
                 <p class="smaller"><strong class="warning">Alert:</strong> Exhausted items indicate systematic issue (bad input, OOM, bug)</p>
             </section>
 
-            <!-- SECTION 6: EVOLUTION -->
-            <section class="center" data-background-color="#0066FF">
-                <h1>6. Evolution Timeline</h1>
+            <!-- SECTION 7: EVOLUTION -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="7.|Evolution Timeline">
+                <h1>7. Evolution Timeline</h1>
                 <h3>From v1.0 to v1.15</h3>
             </section>
 
@@ -2993,9 +3247,9 @@ export IS_PRODUCTION=false</code></pre>
                 </div>
             </section>
 
-            <!-- SECTION 7: USAGE PATTERNS -->
-            <section class="center" data-background-color="#0066FF">
-                <h1>7. Usage Patterns</h1>
+            <!-- SECTION 8: USAGE PATTERNS -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="8.|Usage Patterns">
+                <h1>8. Usage Patterns</h1>
                 <h3>How to Build with Postgres LRO</h3>
             </section>
 
@@ -3154,9 +3408,9 @@ REMOTEDEV=alice                    # Developer isolation
 DEBUG=true</code></pre>
             </section>
 
-            <!-- SECTION 8: SUMMARY -->
-            <section class="center" data-background-color="#0066FF">
-                <h1>8. Summary</h1>
+            <!-- SECTION 9: SUMMARY -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="9.|Summary & Questions">
+                <h1>9. Summary</h1>
                 <h3>Key Takeaways</h3>
             </section>
 
@@ -3316,7 +3570,40 @@ DEBUG=true</code></pre>
             Reveal.slide(indices.h - 1, indices.v || 0);
         }
 
-        // Sections navigation functions
+        // Sections navigation - dynamically built from data attributes
+        let sectionSlides = [];
+
+        function buildSectionsNav() {
+            // Find all slides with data-section-nav attribute
+            const slides = document.querySelectorAll('section[data-section-nav]');
+            const sectionList = document.getElementById('sectionList');
+            sectionList.innerHTML = '';
+            sectionSlides = [];
+
+            slides.forEach((slide, index) => {
+                const navData = slide.getAttribute('data-section-nav').split('|');
+                const number = navData[0];
+                const title = navData[1];
+
+                // Get the slide index in Reveal
+                const slideIndex = Reveal.getIndices(slide).h;
+                sectionSlides.push(slideIndex);
+
+                // Create list item
+                const li = document.createElement('li');
+                li.className = 'section-item';
+                li.setAttribute('data-slide-index', slideIndex);
+                li.onclick = function() { goToSection(slideIndex); };
+
+                li.innerHTML = `
+                    <span class="section-number">${number}</span>
+                    <span class="section-title">${title}</span>
+                `;
+
+                sectionList.appendChild(li);
+            });
+        }
+
         function toggleSections() {
             const overlay = document.getElementById('sectionsOverlay');
             overlay.classList.toggle('active');
@@ -3326,12 +3613,6 @@ DEBUG=true</code></pre>
             Reveal.slide(slideIndex, 0);
             const overlay = document.getElementById('sectionsOverlay');
             overlay.classList.remove('active');
-
-            // Update active state
-            document.querySelectorAll('.section-item').forEach(item => {
-                item.classList.remove('active');
-            });
-            event.currentTarget.classList.add('active');
         }
 
         // Close sections overlay when clicking outside
@@ -3359,25 +3640,20 @@ DEBUG=true</code></pre>
         // Update active section indicator as slides change
         Reveal.on('slidechanged', function(event) {
             const slideIndex = event.indexh;
-            const sections = [
-                {max: 0, idx: 0},    // Title
-                {max: 1, idx: 1},    // Agenda
-                {max: 5, idx: 2},    // Introduction (slides 2-5)
-                {max: 10, idx: 3},   // Core Concepts (slides 6-10)
-                {max: 18, idx: 4},   // Major Features (slides 11-18)
-                {max: 23, idx: 5},   // Architecture (slides 19-23)
-                {max: 33, idx: 6},   // Lifecycle (slides 24-33)
-                {max: 41, idx: 7},   // Evolution (slides 34-41)
-                {max: 48, idx: 8},   // Usage Patterns (slides 42-48)
-                {max: 999, idx: 9}   // Summary (slides 49+)
-            ];
 
-            const currentSection = sections.find(s => slideIndex <= s.max);
-            if (currentSection) {
-                document.querySelectorAll('.section-item').forEach((item, idx) => {
-                    item.classList.toggle('active', idx === currentSection.idx);
-                });
+            // Find which section we're in
+            let activeIndex = -1;
+            for (let i = sectionSlides.length - 1; i >= 0; i--) {
+                if (slideIndex >= sectionSlides[i]) {
+                    activeIndex = i;
+                    break;
+                }
             }
+
+            // Update active state
+            document.querySelectorAll('.section-item').forEach((item, idx) => {
+                item.classList.toggle('active', idx === activeIndex);
+            });
         });
 
         Reveal.initialize({
@@ -3441,6 +3717,9 @@ DEBUG=true</code></pre>
 
             // Presentation size and scale
             disableLayout: false
+        }).then(() => {
+            // Build sections navigation after Reveal is ready
+            buildSectionsNav();
         });
     </script>
 </body>
