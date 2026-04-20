@@ -1000,7 +1000,7 @@
             position: fixed;
             bottom: 200px;
             right: 20px;
-            background: var(--ds-blue);
+            background: #10B981;
             color: white;
             border: none;
             padding: 14px 24px;
@@ -1009,23 +1009,23 @@
             font-weight: bold;
             cursor: pointer;
             z-index: 1000;
-            box-shadow: 0 4px 15px rgba(0, 102, 255, 0.3);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
             transition: all 0.3s ease;
             opacity: 0.9;
         }
 
         .next-button:hover {
             opacity: 1;
-            background: var(--ds-dark-blue);
+            background: #059669;
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(0, 102, 255, 0.5);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
         }
 
         .previous-button {
             position: fixed;
             bottom: 140px;
             right: 20px;
-            background: var(--ds-blue);
+            background: #10B981;
             color: white;
             border: none;
             padding: 14px 24px;
@@ -1034,23 +1034,23 @@
             font-weight: bold;
             cursor: pointer;
             z-index: 1000;
-            box-shadow: 0 4px 15px rgba(0, 102, 255, 0.3);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
             transition: all 0.3s ease;
             opacity: 0.9;
         }
 
         .previous-button:hover {
             opacity: 1;
-            background: var(--ds-dark-blue);
+            background: #059669;
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(0, 102, 255, 0.5);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
         }
 
         .next-slide-button {
             position: fixed;
             bottom: 80px;
             right: 20px;
-            background: var(--ds-dark-blue);
+            background: #8B5CF6;
             color: white;
             border: none;
             padding: 10px 18px;
@@ -1059,23 +1059,23 @@
             font-weight: bold;
             cursor: pointer;
             z-index: 1000;
-            box-shadow: 0 4px 15px rgba(0, 75, 181, 0.3);
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
             transition: all 0.3s ease;
             opacity: 0.9;
         }
 
         .next-slide-button:hover {
             opacity: 1;
-            background: #003580;
+            background: #7C3AED;
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(0, 75, 181, 0.5);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.5);
         }
 
         .previous-slide-button {
             position: fixed;
             bottom: 20px;
             right: 20px;
-            background: var(--ds-dark-blue);
+            background: #8B5CF6;
             color: white;
             border: none;
             padding: 10px 18px;
@@ -1084,25 +1084,34 @@
             font-weight: bold;
             cursor: pointer;
             z-index: 1000;
-            box-shadow: 0 4px 15px rgba(0, 75, 181, 0.3);
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
             transition: all 0.3s ease;
             opacity: 0.9;
         }
 
         .previous-slide-button:hover {
             opacity: 1;
-            background: #003580;
+            background: #7C3AED;
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(0, 75, 181, 0.5);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.5);
         }
 
 
         /* Sections Navigation */
+        .sections-trigger-area {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100px;
+            height: 150px;
+            z-index: 999;
+        }
+
         .sections-button {
             position: fixed;
             top: 30px;
             left: 20px;
-            background: var(--ds-blue);
+            background: #FF6B00;
             color: white;
             border: none;
             padding: 10px 20px;
@@ -1111,12 +1120,22 @@
             font-weight: bold;
             cursor: pointer;
             z-index: 1000;
-            box-shadow: 0 4px 15px rgba(0, 102, 255, 0.3);
+            box-shadow: 0 4px 15px rgba(255, 107, 0, 0.4);
+            opacity: 0;
+            transform: translateX(-20px);
             transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        .sections-trigger-area:hover ~ .sections-button,
+        .sections-button:hover {
+            opacity: 1;
+            transform: translateX(0);
+            pointer-events: auto;
         }
 
         .sections-button:hover {
-            background: var(--ds-dark-blue);
+            background: #E85D00;
             transform: scale(1.05);
         }
 
@@ -1680,6 +1699,7 @@
         ⏮ Previous Slide
     </button>
 
+    <div class="sections-trigger-area"></div>
     <button class="sections-button" onclick="toggleSections()" title="Navigate to sections">
         📑 Sections
     </button>
