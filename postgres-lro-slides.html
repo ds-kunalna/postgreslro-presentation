@@ -104,13 +104,13 @@
             text-align: left;
             height: 100%;
             width: 100%;
-            padding: 3% 4% 5% 4% !important;
+            padding: 2.5% 4% 3.5% 4% !important;
             display: flex;
             flex-direction: column;
-            justify-content: center;
-            background-color: var(--ds-white);
             box-sizing: border-box;
             overflow: hidden;
+            justify-content: flex-start;
+            background-color: var(--ds-white);
         }
 
         .reveal .slides section > * {
@@ -1679,6 +1679,49 @@
             width: 100%;
             height: 100%;
         }
+
+        /* Global Auto-Scaling Solution */
+        .reveal .slides section {
+            transform-origin: top center !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: flex-start !important;
+        }
+
+        /* Ensure all slide content respects boundaries */
+        .reveal .slides section > * {
+            flex-shrink: 1;
+        }
+
+        /* Force proper sizing */
+        .reveal .slides section h2:first-child {
+            margin-top: 0 !important;
+        }
+
+        .reveal .slides section h3 {
+            margin-top: 0.2em !important;
+            margin-bottom: 0.2em !important;
+        }
+
+        /* Reduce spacing globally to prevent overflow */
+        .reveal ul {
+            margin-top: 0.5em !important;
+            margin-bottom: 0.5em !important;
+        }
+
+        .reveal li {
+            margin-bottom: 0.2em !important;
+        }
+
+        .reveal p {
+            margin-bottom: 0.4em !important;
+        }
+
+        /* Make content boxes more compact */
+        .reveal .slides section > div {
+            margin-top: 0.5em !important;
+            margin-bottom: 0.5em !important;
+        }
     </style>
 </head>
 <body>
@@ -2120,27 +2163,352 @@
                 </ul>
             </section>
 
+            <!-- Overview Slide -->
             <section>
                 <h2>The Solution</h2>
-                <h3 class="success">Postgres LRO Flow</h3>
-                <div class="animated-diagram">
-                    <div class="flow-diagram fragment" style="margin-top: 40px; position: relative;">
-                        <div class="flow-node client">Client<br/>Request</div>
-                        <div class="flow-arrow" style="position: relative;">
-                            →
-                            <div class="data-packet" style="animation-delay: 0.5s;"></div>
+                <h3 class="success">Postgres LRO Flow - Overview</h3>
+                <div class="animated-diagram" style="margin-top: 30px;">
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 35px; flex-wrap: wrap;">
+                        <!-- Client -->
+                        <div style="text-align: center;">
+                            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 25px 35px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); min-width: 110px;">
+                                <div style="font-size: 1.8em; margin-bottom: 8px;">👤</div>
+                                <div style="font-weight: bold; font-size: 0.95em;">Client</div>
+                            </div>
                         </div>
-                        <div class="flow-node queue">PostgreSQL<br/>Queue</div>
-                        <div class="flow-arrow" style="position: relative;">
-                            →
-                            <div class="data-packet" style="animation-delay: 1.5s;"></div>
+
+                        <div style="text-align: center;">
+                            <div style="font-size: 1.8em; color: #666;">→</div>
+                            <div style="font-size: 0.65em; color: #666; margin-top: 3px;">HTTP/gRPC</div>
                         </div>
-                        <div class="flow-node worker">Worker<br/>Process</div>
-                        <div class="flow-arrow" style="position: relative;">
-                            →
-                            <div class="data-packet" style="animation-delay: 2.5s;"></div>
+
+                        <!-- LRO Service with DB -->
+                        <div style="text-align: center; position: relative;">
+                            <div style="clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); background: linear-gradient(135deg, #0066FF 0%, #004BB5 100%); color: white; padding: 35px 45px; box-shadow: 0 4px 15px rgba(0,102,255,0.3); min-width: 180px; position: relative;">
+                                <div style="font-weight: bold; font-size: 1em;">LRO Service</div>
+                                <div style="font-size: 0.7em; opacity: 0.9; margin-top: 4px; background: rgba(255,255,255,0.2); padding: 2px 7px; border-radius: 4px; display: inline-block;">gRPC</div>
+                            </div>
+                            <!-- PostgreSQL Logo -->
+                            <div style="margin-top: 12px; display: flex; flex-direction: column; align-items: center;">
+                                <div style="background: white; padding: 8px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1);">
+                                    <img src="https://www.postgresql.org/media/img/about/press/elephant.png" alt="PostgreSQL" style="height: 42px; width: auto;">
+                                </div>
+                                <div style="font-size: 0.7em; color: #336791; font-weight: bold; margin-top: 4px;">PostgreSQL</div>
+                            </div>
                         </div>
-                        <div class="flow-node complete">Result<br/>Ready</div>
+
+                        <div style="text-align: center;">
+                            <div style="font-size: 1.8em; color: #666;">⇄</div>
+                            <div style="font-size: 0.65em; color: #666; margin-top: 3px;">gRPC</div>
+                        </div>
+
+                        <!-- Worker Service with DB -->
+                        <div style="text-align: center; position: relative;">
+                            <div style="clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%); color: white; padding: 35px 45px; box-shadow: 0 4px 15px rgba(40,167,69,0.3); min-width: 180px;">
+                                <div style="font-weight: bold; font-size: 1em;">Worker Service</div>
+                                <div style="font-size: 0.7em; opacity: 0.9; margin-top: 4px; background: rgba(255,255,255,0.2); padding: 2px 7px; border-radius: 4px; display: inline-block;">gRPC</div>
+                            </div>
+                            <!-- Shared Database indicator -->
+                            <div style="margin-top: 12px;">
+                                <div style="font-size: 0.75em; color: #666; font-style: italic;">↑ shares same DB</div>
+                            </div>
+                        </div>
+                    </div>
+                    <p style="text-align: center; margin-top: 35px; margin-bottom: 0; font-size: 1em;">
+                        Asynchronous task processing using PostgreSQL as a work queue
+                    </p>
+                </div>
+            </section>
+
+            <!-- Step 1: Client Request & Enqueue -->
+            <section>
+                <h2>Flow Step 1</h2>
+                <h3 class="success">Client Request & Enqueue</h3>
+                <div style="margin-top: 8px;">
+                    <div style="display: flex; align-items: center; gap: 20px; justify-content: center; margin-bottom: 10px;">
+                        <!-- Client -->
+                        <div style="text-align: center;">
+                            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+                                <div style="font-size: 1.8em; margin-bottom: 5px;">👤</div>
+                                <div style="font-weight: bold;">Client</div>
+                            </div>
+                        </div>
+
+                        <div style="text-align: center;">
+                            <div style="font-size: 1.8em; color: #0066FF;">→</div>
+                            <div style="font-size: 0.65em; color: #666; margin-top: 3px;">Compute()</div>
+                        </div>
+
+                        <!-- LRO Service with DB -->
+                        <div style="text-align: center; position: relative;">
+                            <div style="clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); background: linear-gradient(135deg, #0066FF 0%, #004BB5 100%); color: white; padding: 30px 40px; box-shadow: 0 4px 15px rgba(0,102,255,0.3); min-width: 160px;">
+                                <div style="font-weight: bold; font-size: 1em;">LRO Service</div>
+                                <div style="font-size: 0.6em; opacity: 0.9; margin-top: 4px; background: rgba(255,255,255,0.2); padding: 2px 6px; border-radius: 4px; display: inline-block;">gRPC</div>
+                            </div>
+                            <!-- PostgreSQL Logo -->
+                            <div style="margin-top: 12px; display: flex; flex-direction: column; align-items: center;">
+                                <div style="background: white; padding: 6px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.1);">
+                                    <img src="https://www.postgresql.org/media/img/about/press/elephant.png" alt="PostgreSQL" style="height: 38px; width: auto;">
+                                </div>
+                                <div style="font-size: 0.65em; color: #336791; font-weight: bold; margin-top: 4px;">PostgreSQL</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="background: #f8f9fa; padding: 10px; border-radius: 8px; margin: 10px auto; max-width: 750px;">
+                        <h4 style="margin-top: 0; margin-bottom: 8px; font-size: 0.9em;">What happens:</h4>
+                        <ul style="font-size: 0.78em; line-height: 1.4; margin-bottom: 0; padding-left: 18px;">
+                            <li><strong>Check cache:</strong> Look for existing operation by <code>cache_key</code></li>
+                            <li><strong>If found:</strong> Return existing operation ID immediately</li>
+                            <li><strong>If not found:</strong> Insert into <code>workitems_active</code> table
+                                <ul style="margin-top: 4px; margin-bottom: 0;">
+                                    <li>status: <code>queued</code></li>
+                                    <li>Generate unique UUID</li>
+                                    <li>Store input data & metadata</li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <p style="text-align: center; font-size: 0.85em; color: #28a745; margin-top: 10px; margin-bottom: 0;">
+                        ✅ Client gets immediate response with operation ID
+                    </p>
+                </div>
+            </section>
+
+            <!-- Step 2: Worker Claims -->
+            <section>
+                <h2>Flow Step 2</h2>
+                <h3 class="success">Worker Claims Workitem</h3>
+                <div style="margin-top: 8px;">
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 12px;">
+                        <!-- Top row: Worker, Arrow, LRO -->
+                        <div style="display: flex; align-items: center; gap: 20px; justify-content: center;">
+                            <!-- Worker Service -->
+                            <div style="text-align: center; position: relative;">
+                                <div style="clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%); color: white; padding: 25px 35px; box-shadow: 0 4px 15px rgba(40,167,69,0.3); min-width: 150px;">
+                                    <div style="font-weight: bold; font-size: 0.95em;">Worker Service</div>
+                                    <div style="font-size: 0.55em; opacity: 0.9; margin-top: 3px; background: rgba(255,255,255,0.2); padding: 2px 6px; border-radius: 4px; display: inline-block;">gRPC</div>
+                                </div>
+                            </div>
+
+                            <div style="text-align: center;">
+                                <div style="font-size: 1.6em; color: #28a745;">→</div>
+                                <div style="font-size: 0.6em; color: #666; margin-top: 2px;">ClaimWorkItem()</div>
+                            </div>
+
+                            <!-- LRO Service -->
+                            <div style="text-align: center; position: relative;">
+                                <div style="clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); background: linear-gradient(135deg, #0066FF 0%, #004BB5 100%); color: white; padding: 25px 35px; box-shadow: 0 4px 15px rgba(0,102,255,0.3); min-width: 150px;">
+                                    <div style="font-weight: bold; font-size: 0.95em;">LRO Service</div>
+                                    <div style="font-size: 0.55em; opacity: 0.9; margin-top: 3px; background: rgba(255,255,255,0.2); padding: 2px 6px; border-radius: 4px; display: inline-block;">gRPC</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Connection arrows -->
+                        <div style="position: relative; height: 50px; width: 100%;">
+                            <svg width="100%" height="50" style="position: absolute; top: 0; left: 0;">
+                                <!-- Left arrow from Worker to left side of DB -->
+                                <line x1="33%" y1="0" x2="47%" y2="50" stroke="#666" stroke-width="2" marker-end="url(#arrowhead-step2)" />
+                                <!-- Right arrow from LRO to right side of DB -->
+                                <line x1="67%" y1="0" x2="53%" y2="50" stroke="#666" stroke-width="2" marker-end="url(#arrowhead-step2)" />
+                                <!-- Arrow marker definition -->
+                                <defs>
+                                    <marker id="arrowhead-step2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                        <polygon points="0 0, 10 3, 0 6" fill="#666" />
+                                    </marker>
+                                </defs>
+                            </svg>
+                        </div>
+
+                        <!-- Bottom row: Shared PostgreSQL -->
+                        <div style="text-align: center; margin-bottom: 10px;">
+                            <div style="background: white; padding: 6px; border-radius: 8px; box-shadow: 0 3px 10px rgba(0,0,0,0.15); display: inline-block;">
+                                <img src="https://www.postgresql.org/media/img/about/press/elephant.png" alt="PostgreSQL" style="height: 38px; width: auto;">
+                            </div>
+                            <div style="font-size: 0.65em; color: #336791; font-weight: bold; margin-top: 5px;">PostgreSQL</div>
+                        </div>
+                    </div>
+
+                    <div style="background: #f8f9fa; padding: 10px; border-radius: 8px; margin: 10px auto; max-width: 750px;">
+                        <h4 style="margin-top: 0; margin-bottom: 8px; font-size: 0.9em;">Claim mechanism:</h4>
+                        <ul style="font-size: 0.78em; line-height: 1.4; margin-bottom: 0; padding-left: 18px;">
+                            <li><strong>Atomic UPDATE:</strong> Set status to <code>running</code></li>
+                            <li><strong>Claim ownership:</strong> Set <code>claimed_by</code> to worker ID</li>
+                            <li><strong>Time limit:</strong> Set <code>claimed_until</code> timestamp</li>
+                            <li><strong>Concurrency:</strong> <code>FOR UPDATE SKIP LOCKED</code> prevents blocking</li>
+                            <li><strong>FIFO order:</strong> Process oldest workitems first</li>
+                        </ul>
+                    </div>
+
+                    <p style="text-align: center; font-size: 0.85em; color: #28a745; margin-top: 10px; margin-bottom: 0;">
+                        ✅ PostgreSQL handles concurrency - multiple workers claim without blocking
+                    </p>
+                </div>
+            </section>
+
+            <!-- Step 3: Processing with Claim Renewal -->
+            <section>
+                <h2>Flow Step 3</h2>
+                <h3 class="success">Processing & Claim Renewal</h3>
+                <div style="margin-top: 8px;">
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 15px;">
+                        <!-- Top row: Worker, Arrow, LRO -->
+                        <div style="display: flex; align-items: center; gap: 20px; justify-content: center;">
+                            <!-- Worker Processing -->
+                            <div style="text-align: center; position: relative;">
+                                <div style="clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%); color: white; padding: 30px 40px; box-shadow: 0 4px 15px rgba(40,167,69,0.3); min-width: 160px;">
+                                    <div style="font-weight: bold; font-size: 1em;">Worker Service</div>
+                                    <div style="font-size: 0.7em; opacity: 0.9; margin-top: 3px;">Processing...</div>
+                                    <div style="font-size: 0.6em; opacity: 0.9; margin-top: 3px; background: rgba(255,255,255,0.2); padding: 2px 6px; border-radius: 4px; display: inline-block;">gRPC</div>
+                                </div>
+                            </div>
+
+                            <div style="text-align: center; font-size: 1.8em; color: #FFA500;">
+                                <div>⟲</div>
+                                <div style="font-size: 0.35em; margin-top: 3px; color: #666;">every 5s</div>
+                            </div>
+
+                            <!-- LRO Service -->
+                            <div style="text-align: center; position: relative;">
+                                <div style="clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); background: linear-gradient(135deg, #0066FF 0%, #004BB5 100%); color: white; padding: 30px 40px; box-shadow: 0 4px 15px rgba(0,102,255,0.3); min-width: 160px;">
+                                    <div style="font-weight: bold; font-size: 1em;">LRO Service</div>
+                                    <div style="font-size: 0.7em; opacity: 0.9; margin-top: 3px;">RefreshClaim()</div>
+                                    <div style="font-size: 0.6em; opacity: 0.9; margin-top: 3px; background: rgba(255,255,255,0.2); padding: 2px 6px; border-radius: 4px; display: inline-block;">gRPC</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Connection arrows -->
+                        <div style="position: relative; height: 55px; width: 100%;">
+                            <svg width="100%" height="55" style="position: absolute; top: 0; left: 0;">
+                                <!-- Left arrow from Worker to left side of DB -->
+                                <line x1="33%" y1="0" x2="47%" y2="55" stroke="#666" stroke-width="2" marker-end="url(#arrowhead-step3)" />
+                                <!-- Right arrow from LRO to right side of DB -->
+                                <line x1="67%" y1="0" x2="53%" y2="55" stroke="#666" stroke-width="2" marker-end="url(#arrowhead-step3)" />
+                                <!-- Arrow marker definition -->
+                                <defs>
+                                    <marker id="arrowhead-step3" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                        <polygon points="0 0, 10 3, 0 6" fill="#666" />
+                                    </marker>
+                                </defs>
+                            </svg>
+                        </div>
+
+                        <!-- Bottom row: Shared PostgreSQL -->
+                        <div style="text-align: center;">
+                            <div style="background: white; padding: 8px; border-radius: 8px; box-shadow: 0 3px 10px rgba(0,0,0,0.15); display: inline-block;">
+                                <img src="https://www.postgresql.org/media/img/about/press/elephant.png" alt="PostgreSQL" style="height: 45px; width: auto;">
+                            </div>
+                            <div style="font-size: 0.7em; color: #336791; font-weight: bold; margin-top: 6px;">PostgreSQL</div>
+                        </div>
+                    </div>
+
+                    <div style="background: #f8f9fa; padding: 10px; border-radius: 8px; margin: 10px auto; max-width: 750px;">
+                        <h4 style="margin-top: 0; margin-bottom: 6px; font-size: 0.9em;">Parallel operations:</h4>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px;">
+                            <div style="background: white; padding: 10px; border-radius: 8px; border-left: 4px solid #28a745;">
+                                <h5 style="margin-top: 0; margin-bottom: 5px; color: #28a745; font-size: 0.85em;">Main Thread</h5>
+                                <ul style="font-size: 0.75em; margin-bottom: 0; padding-left: 16px;">
+                                    <li>Execute business logic</li>
+                                    <li>Process compute request</li>
+                                    <li>Generate result</li>
+                                </ul>
+                            </div>
+                            <div style="background: white; padding: 10px; border-radius: 8px; border-left: 4px solid #FFA500;">
+                                <h5 style="margin-top: 0; margin-bottom: 5px; color: #FFA500; font-size: 0.85em;">Background Goroutine</h5>
+                                <ul style="font-size: 0.75em; margin-bottom: 0; padding-left: 16px;">
+                                    <li>Every N seconds (e.g., 5s)</li>
+                                    <li>Call RefreshClaim()</li>
+                                    <li>Extend <code>claimed_until</code></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p style="text-align: center; font-size: 0.85em; color: #28a745; margin-top: 10px; margin-bottom: 0;">
+                        ✅ Prevents workitem from being reclaimed during long computations
+                    </p>
+                </div>
+            </section>
+
+            <!-- Step 4: Release -->
+            <section>
+                <h2>Flow Step 4</h2>
+                <h3 class="success">Release & Complete</h3>
+                <div style="margin-top: 8px;">
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 15px;">
+                        <!-- Top row: Worker, Arrow, LRO -->
+                        <div style="display: flex; align-items: center; gap: 20px; justify-content: center;">
+                            <!-- Worker Complete -->
+                            <div style="text-align: center; position: relative;">
+                                <div style="clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%); color: white; padding: 30px 40px; box-shadow: 0 4px 15px rgba(40,167,69,0.3); min-width: 160px;">
+                                    <div style="font-weight: bold; font-size: 1em;">Worker Service</div>
+                                    <div style="font-size: 0.7em; opacity: 0.9; margin-top: 3px;">Done! ✅</div>
+                                    <div style="font-size: 0.6em; opacity: 0.9; margin-top: 3px; background: rgba(255,255,255,0.2); padding: 2px 6px; border-radius: 4px; display: inline-block;">gRPC</div>
+                                </div>
+                            </div>
+
+                            <div style="text-align: center;">
+                                <div style="font-size: 1.8em; color: #28a745;">→</div>
+                                <div style="font-size: 0.65em; color: #666; margin-top: 3px;">ReleaseWorkItem()</div>
+                            </div>
+
+                            <!-- LRO Service -->
+                            <div style="text-align: center; position: relative;">
+                                <div style="clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); background: linear-gradient(135deg, #0066FF 0%, #004BB5 100%); color: white; padding: 30px 40px; box-shadow: 0 4px 15px rgba(0,102,255,0.3); min-width: 160px;">
+                                    <div style="font-weight: bold; font-size: 1em;">LRO Service</div>
+                                    <div style="font-size: 0.6em; opacity: 0.9; margin-top: 4px; background: rgba(255,255,255,0.2); padding: 2px 6px; border-radius: 4px; display: inline-block;">gRPC</div>
+                            </div>
+                        </div>
+
+                        <!-- Connection arrows -->
+                        <div style="position: relative; height: 55px; width: 100%;">
+                            <svg width="100%" height="55" style="position: absolute; top: 0; left: 0;">
+                                <!-- Left arrow from Worker to left side of DB -->
+                                <line x1="33%" y1="0" x2="47%" y2="55" stroke="#666" stroke-width="2" marker-end="url(#arrowhead-step4)" />
+                                <!-- Right arrow from LRO to right side of DB -->
+                                <line x1="67%" y1="0" x2="53%" y2="55" stroke="#666" stroke-width="2" marker-end="url(#arrowhead-step4)" />
+                                <!-- Arrow marker definition -->
+                                <defs>
+                                    <marker id="arrowhead-step4" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                        <polygon points="0 0, 10 3, 0 6" fill="#666" />
+                                    </marker>
+                                </defs>
+                            </svg>
+                        </div>
+
+                        <!-- Bottom row: Shared PostgreSQL with tables indicator -->
+                        <div style="text-align: center;">
+                            <div style="background: white; padding: 8px; border-radius: 8px; box-shadow: 0 3px 10px rgba(0,0,0,0.15); display: inline-block;">
+                                <img src="https://www.postgresql.org/media/img/about/press/elephant.png" alt="PostgreSQL" style="height: 45px; width: auto;">
+                            </div>
+                            <div style="font-size: 0.7em; color: #336791; font-weight: bold; margin-top: 6px;">PostgreSQL</div>
+                            <div style="display: flex; gap: 6px; margin-top: 8px; justify-content: center;">
+                                <div style="background: rgba(51,103,145,0.2); padding: 3px 10px; border-radius: 4px; font-size: 0.6em; color: #666; text-decoration: line-through;">active</div>
+                                <div style="background: #28a745; padding: 3px 10px; border-radius: 4px; font-size: 0.6em; color: white; font-weight: bold;">inactive ✓</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="background: #f8f9fa; padding: 10px; border-radius: 8px; margin: 10px auto; max-width: 750px;">
+                        <h4 style="margin-top: 0; margin-bottom: 8px; font-size: 0.9em;">Two-table pattern:</h4>
+                        <ul style="font-size: 0.78em; line-height: 1.4; margin-bottom: 0; padding-left: 18px;">
+                            <li><strong>Active → Inactive:</strong> Move workitem between tables atomically</li>
+                            <li><strong>Delete from active:</strong> Remove from <code>workitems_active</code></li>
+                            <li><strong>Insert to inactive:</strong> Add to <code>workitems_inactive</code> with result</li>
+                            <li><strong>Store results:</strong> Save output data and final status</li>
+                            <li><strong>Transaction safety:</strong> All-or-nothing atomic operation</li>
+                        </ul>
+                    </div>
+
+                    <div style="margin-top: 10px; margin-bottom: 0;">
+                        <p style="text-align: center; font-size: 0.85em; margin-bottom: 8px;">Final status:</p>
+                        <div style="display: flex; gap: 15px; justify-content: center;">
+                            <span style="background: #28a745; color: white; padding: 8px 25px; border-radius: 5px; font-size: 1em;">✅ done</span>
+                            <span style="background: #dc3545; color: white; padding: 8px 25px; border-radius: 5px; font-size: 1em;">❌ failed</span>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -3682,10 +4050,11 @@ DEBUG=true</code></pre>
             transition: 'slide',
             width: 1600,
             height: 900,
-            margin: 0.05,
-            minScale: 0.2,
-            maxScale: 2.5,
-            center: true,
+            margin: 0.04,
+            minScale: 0.1,
+            maxScale: 3.0,
+            center: false,
+            disableLayout: false,
             plugins: [ RevealHighlight, RevealNotes, RevealZoom ],
 
             // Navigation
@@ -3740,6 +4109,79 @@ DEBUG=true</code></pre>
         }).then(() => {
             // Build sections navigation after Reveal is ready
             buildSectionsNav();
+
+            // GLOBAL AUTO-SCALING SOLUTION - Works for ALL slides
+            function autoScaleAllSlides() {
+                // Get current slide for immediate scaling
+                const currentSlide = Reveal.getCurrentSlide();
+
+                if (currentSlide) {
+                    scaleSlide(currentSlide);
+                }
+
+                // Also scale all slides for future navigation
+                const slides = document.querySelectorAll('.reveal .slides > section');
+                slides.forEach(slide => {
+                    if (slide !== currentSlide) {
+                        scaleSlide(slide);
+                    }
+                });
+            }
+
+            function scaleSlide(slide) {
+                // Reset transform
+                slide.style.transform = '';
+                slide.style.transformOrigin = 'top center';
+
+                // Force reflow
+                slide.offsetHeight;
+
+                // Measure and scale
+                requestAnimationFrame(() => {
+                    const slideHeight = slide.scrollHeight;
+                    const availableHeight = slide.offsetHeight;
+
+                    // Calculate scale if content overflows
+                    if (slideHeight > availableHeight && availableHeight > 0) {
+                        const scale = Math.min((availableHeight / slideHeight) * 0.95, 1);
+                        slide.style.transform = `scale(${scale})`;
+                        slide.style.transformOrigin = 'top center';
+
+                        console.log(`Scaled slide to ${(scale * 100).toFixed(1)}% (content: ${slideHeight}px, available: ${availableHeight}px)`);
+                    }
+                });
+            }
+
+            // Apply scaling on various events
+            Reveal.on('ready', () => {
+                setTimeout(autoScaleAllSlides, 200);
+            });
+
+            Reveal.on('slidechanged', () => {
+                setTimeout(autoScaleAllSlides, 50);
+            });
+
+            // Rescale on Reveal's resize event (fired after Reveal recalculates layout)
+            Reveal.on('resize', () => {
+                // Trigger multiple times to catch different phases of Reveal's resize
+                setTimeout(autoScaleAllSlides, 10);
+                setTimeout(autoScaleAllSlides, 100);
+                setTimeout(autoScaleAllSlides, 250);
+            });
+
+            // Also listen to window resize as backup
+            let resizeTimeout;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimeout);
+                resizeTimeout = setTimeout(() => {
+                    autoScaleAllSlides();
+                    // Double-check after a bit more time
+                    setTimeout(autoScaleAllSlides, 200);
+                }, 50);
+            });
+
+            // Initial scaling
+            setTimeout(autoScaleAllSlides, 300);
         });
     </script>
 </body>
