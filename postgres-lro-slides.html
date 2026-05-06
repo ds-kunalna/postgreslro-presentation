@@ -1468,50 +1468,13 @@
             padding: 15px;
             border-radius: 8px;
             border: 1px solid #E0E0E0;
-            animation: featureBoxAppear 0.6s ease-out forwards, featureBoxFloat 4s ease-in-out infinite;
             position: relative;
-        }
-
-        .feature-box:nth-child(1) { animation-delay: 0s, 0.6s; }
-        .feature-box:nth-child(2) { animation-delay: 0.2s, 0.8s; }
-        .feature-box:nth-child(3) { animation-delay: 0.4s, 1.0s; }
-        .feature-box:nth-child(4) { animation-delay: 0.6s, 1.2s; }
-
-        @keyframes featureBoxAppear {
-            0% {
-                opacity: 0;
-                transform: translateY(20px) scale(0.95);
-            }
-            100% {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
-
-        @keyframes featureBoxFloat {
-            0%, 100% {
-                transform: translateY(0);
-                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-            }
-            50% {
-                transform: translateY(-3px);
-                box-shadow: 0 5px 15px rgba(0, 102, 255, 0.15);
-            }
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
         }
 
         .feature-box h4 {
             margin-bottom: 0.3em;
             color: var(--ds-blue);
-            animation: featureHeadingPulse 3s ease-in-out infinite;
-        }
-
-        @keyframes featureHeadingPulse {
-            0%, 100% {
-                text-shadow: none;
-            }
-            50% {
-                text-shadow: 0 0 8px rgba(0, 102, 255, 0.3);
-            }
         }
 
         .feature-box p { margin-bottom: 0.3em; font-size: 0.85em; }
@@ -1722,6 +1685,156 @@
             margin-top: 0.5em !important;
             margin-bottom: 0.5em !important;
         }
+
+        /* Star Topology Styles */
+        .star-topology-container {
+            position: relative;
+            width: 1000px;
+            height: 700px;
+            margin: 20px auto;
+        }
+
+        .star-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            background: linear-gradient(135deg, var(--ds-blue), var(--ds-dark-blue));
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.4em;
+            z-index: 10;
+            box-shadow: 0 8px 24px rgba(0, 102, 255, 0.4);
+            padding: 20px;
+        }
+
+        .star-center h4 {
+            color: white !important;
+            font-size: 1.3em;
+            margin: 0 0 5px 0;
+        }
+
+        .star-center p {
+            color: rgba(255, 255, 255, 0.95);
+            font-size: 0.45em;
+            margin: 0;
+            font-weight: normal;
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .star-node {
+            position: absolute;
+            width: 180px;
+            height: 180px;
+            background: white;
+            border: 3px solid var(--ds-blue);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.9em;
+            color: var(--ds-dark-gray);
+            z-index: 5;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            opacity: 0;
+            transform: scale(0.5);
+            padding: 15px;
+        }
+
+        .star-node.fragment.visible {
+            animation: starNodeAppear 0.6s ease-out forwards;
+        }
+
+        .star-node h5 {
+            margin: 0;
+            font-size: 0.85em;
+            color: var(--ds-blue);
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.3;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .star-node p {
+            margin: 0;
+            font-size: 0.7em;
+            color: var(--ds-dark-gray);
+            text-align: center;
+            padding: 0;
+            font-weight: normal;
+            line-height: 1.3;
+        }
+
+        .star-connection {
+            position: absolute;
+            height: 3px;
+            background: linear-gradient(90deg, var(--ds-blue), rgba(0, 102, 255, 0.3));
+            transform-origin: left center;
+            z-index: 1;
+            opacity: 0;
+            top: 50%;
+            left: 50%;
+        }
+
+        .star-connection.fragment.visible {
+            animation: starConnectionDraw 0.8s ease-out forwards;
+        }
+
+        /* Position nodes around the center - 6 nodes at 60-degree intervals in a hexagon */
+        .star-node:nth-child(2) { top: 0%; left: 50%; transform: translate(-50%, 0) scale(0.5); }     /* Top - IOC */
+        .star-node:nth-child(4) { top: 13%; right: 3%; transform: translate(0, 0) scale(0.5); }       /* Top Right - Diagnosis */
+        .star-node:nth-child(6) { bottom: 13%; right: 3%; transform: translate(0, 0) scale(0.5); }    /* Bottom Right - ONCOSM */
+        .star-node:nth-child(8) { bottom: 0%; left: 50%; transform: translate(-50%, 0) scale(0.5); }  /* Bottom - DXAI */
+        .star-node:nth-child(10) { bottom: 13%; left: 3%; transform: translate(0, 0) scale(0.5); }    /* Bottom Left - Automation */
+        .star-node:nth-child(12) { top: 13%; left: 3%; transform: translate(0, 0) scale(0.5); }       /* Top Left - Treatment Applications 1 */
+
+        @keyframes starNodeAppear {
+            0% {
+                opacity: 0;
+                transform: translate(var(--tx, 0), var(--ty, 0)) scale(0.5);
+            }
+            100% {
+                opacity: 1;
+                transform: translate(var(--tx, 0), var(--ty, 0)) scale(1);
+            }
+        }
+
+        .star-node:nth-child(2).fragment.visible { --tx: -50%; --ty: 0; }
+        .star-node:nth-child(4).fragment.visible { --tx: 0; --ty: 0; }
+        .star-node:nth-child(6).fragment.visible { --tx: 0; --ty: 0; }
+        .star-node:nth-child(8).fragment.visible { --tx: -50%; --ty: 0; }
+        .star-node:nth-child(10).fragment.visible { --tx: 0; --ty: 0; }
+        .star-node:nth-child(12).fragment.visible { --tx: 0; --ty: 0; }
+
+        @keyframes starConnectionDraw {
+            0% {
+                opacity: 0;
+                width: 0;
+            }
+            100% {
+                opacity: 0.6;
+                width: var(--connection-length);
+            }
+        }
+
+        /* Connections from center to each node - hexagonal arrangement */
+        .star-connection:nth-child(3) { --connection-length: 250px; transform: translate(-1.5px, -1.5px) rotate(-90deg); }   /* To Top */
+        .star-connection:nth-child(5) { --connection-length: 280px; transform: translate(-1.5px, -1.5px) rotate(-30deg); }   /* To Top Right */
+        .star-connection:nth-child(7) { --connection-length: 280px; transform: translate(-1.5px, -1.5px) rotate(30deg); }    /* To Bottom Right */
+        .star-connection:nth-child(9) { --connection-length: 250px; transform: translate(-1.5px, -1.5px) rotate(90deg); }    /* To Bottom */
+        .star-connection:nth-child(11) { --connection-length: 280px; transform: translate(-1.5px, -1.5px) rotate(150deg); }  /* To Bottom Left */
+        .star-connection:nth-child(13) { --connection-length: 280px; transform: translate(-1.5px, -1.5px) rotate(210deg); }  /* To Top Left */
     </style>
 </head>
 <body>
@@ -1771,8 +1884,9 @@
             <section data-section-nav="📋|Agenda">
                 <h2>Agenda</h2>
                 <ol>
-                    <li>Introduction</li>
+                    <li>MLE Team Responsibilities</li>
                     <li>The Foundation (MLE Services Evolution)</li>
+                    <li>Introduction</li>
                     <li>Core Concepts</li>
                     <li>Major Features</li>
                     <li>Architecture Overview</li>
@@ -1782,32 +1896,221 @@
                 </ol>
             </section>
 
-            <!-- SECTION 1: INTRODUCTION -->
-            <section class="center" data-background-color="#0066FF" data-section-nav="1.|Introduction">
-                <h1>1. Introduction</h1>
-                <h3>The Challenge of Long-Running Operations</h3>
+            <!-- SECTION 1: MLE TEAM RESPONSIBILITIES -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="1.|MLE Team & Collaboration">
+                <h1>1. MLE Team Responsibilities</h1>
+                <h3>Supporting Teams Across SECO</h3>
             </section>
 
             <section>
-                <h2>What is Postgres LRO?</h2>
-                <p>A <strong>Go library</strong> providing production-grade infrastructure for managing asynchronous, long-running operations using PostgreSQL.</p>
-                <br>
+                <h2>MLE Team: The Central Hub</h2>
+                <div class="star-topology-container">
+                    <!-- Center: MLE Team -->
+                    <div class="star-center">
+                        <h4>MLE</h4>
+                        <p>Machine Learning<br>Enablement</p>
+                    </div>
+
+                    <!-- Top: IOC Team -->
+                    <div class="star-node fragment">
+                        <h5>IOC<br>(Implantology On Core)</h5>
+                    </div>
+                    <div class="star-connection fragment"></div>
+
+                    <!-- Top Right: Diagnosis Team -->
+                    <div class="star-node fragment">
+                        <h5>Diagnosis</h5>
+                    </div>
+                    <div class="star-connection fragment"></div>
+
+                    <!-- Bottom Right: ONCOSM Team -->
+                    <div class="star-node fragment">
+                        <h5>ONCOSM<br>(Ortho Algorithms)</h5>
+                    </div>
+                    <div class="star-connection fragment"></div>
+
+                    <!-- Bottom: DXAI Semantics Team -->
+                    <div class="star-node fragment">
+                        <h5>DXAI Semantics</h5>
+                    </div>
+                    <div class="star-connection fragment"></div>
+
+                    <!-- Bottom Left: Automation Team -->
+                    <div class="star-node fragment">
+                        <h5>Automation</h5>
+                    </div>
+                    <div class="star-connection fragment"></div>
+
+                    <!-- Top Left: Treatment Applications 1 Team -->
+                    <div class="star-node fragment">
+                        <h5>Treatment Applications 1</h5>
+                    </div>
+                    <div class="star-connection fragment"></div>
+                </div>
+            </section>
+
+            <section>
+                <h2>Core Responsibilities</h2>
                 <div class="feature-grid">
                     <div class="feature-box">
-                        <h4>🎯 Purpose</h4>
-                        <p>Enable AI/computation services to handle time-intensive operations without blocking</p>
+                        <h4 class="success">🔧 Platform Foundation</h4>
+                        <ul class="smaller">
+                            <li>Own the technical infrastructure powering ML services</li>
+                            <li>Ensure reliability, scalability, and observability</li>
+                        </ul>
                     </div>
                     <div class="feature-box">
-                        <h4>⚙️ Backend</h4>
-                        <p>PostgreSQL-powered work queue with complete state management</p>
+                        <h4 class="success">🤝 Force Multiplier</h4>
+                        <ul class="smaller">
+                            <li>Accelerate ML teams through shared solutions</li>
+                            <li>Partner across functions to deliver ML capabilities</li>
+                        </ul>
                     </div>
                     <div class="feature-box">
-                        <h4>📊 Production Use</h4>
-                        <p>Powers PARL, tooth-recognition, ai-scan-orientation services</p>
+                        <h4 class="success">🚀 Innovation Enabler</h4>
+                        <ul class="smaller">
+                            <li>Lower the barrier to ML experimentation</li>
+                            <li>Reduce time from model to production</li>
+                        </ul>
                     </div>
                     <div class="feature-box">
-                        <h4>🚀 Current Version</h4>
-                        <p>v1.15.0 with worker versioning & soft delete</p>
+                        <h4 class="success">📊 Operational Steward</h4>
+                        <ul class="smaller">
+                            <li>Maintain production excellence across ML systems</li>
+                            <li>Drive continuous improvement in ML operations</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>MLE is an Enablement Team</h2>
+                <p style="font-size: 0.8em; color: #7B5FFF; margin-bottom: 30px;">Machine Learning Enablement - Empowering teams to deliver ML solutions</p>
+                <div class="feature-grid">
+                    <div class="feature-box">
+                        <h4 class="success">🛠️ Platform & Tools</h4>
+                        <ul class="smaller">
+                            <li>Build shared ML infrastructure</li>
+                            <li>Containerize ML libraries into Docker images</li>
+                            <li>Provide reusable Docker image generation tools</li>
+                            <li>Infrastructure support for ML scientists</li>
+                            <li>Provide reusable libraries & SDKs</li>
+                            <li>Create self-service tooling</li>
+                            <li>Standardize deployment patterns</li>
+                            <li>Enable faster experimentation</li>
+                        </ul>
+                    </div>
+                    <div class="feature-box">
+                        <h4 class="success">📚 Knowledge Sharing</h4>
+                        <ul class="smaller">
+                            <li>Comprehensive documentation</li>
+                            <li>Best practices & patterns</li>
+                            <li>Technical guidance & mentorship</li>
+                        </ul>
+                    </div>
+                    <div class="feature-box">
+                        <h4 class="success">🤝 Collaboration</h4>
+                        <ul class="smaller">
+                            <li>Partner with product teams</li>
+                            <li>Design review support</li>
+                            <li>Integration assistance</li>
+                            <li>Cross-functional alignment</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>MLE is a Deployment Team</h2>
+                <div class="feature-grid">
+                    <div class="feature-box">
+                        <h4 class="success">🚢 Continuous Delivery</h4>
+                        <ul class="smaller">
+                            <li>Manage production deployments</li>
+                            <li>Coordinate release schedules</li>
+                        </ul>
+                    </div>
+                    <div class="feature-box">
+                        <h4 class="success">📦 Environment Management</h4>
+                        <ul class="smaller">
+                            <li>Dev/Staging/Prod ML deployments</li>
+                            <li>Maintain Kubernetes configurations</li>
+                        </ul>
+                    </div>
+                    <div class="feature-box">
+                        <h4 class="success">⚡ ML Operations</h4>
+                        <ul class="smaller">
+                            <li>Model deployment support</li>
+                            <li>Model versioning</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>MLE is an Engineering Team</h2>
+                <div class="feature-grid">
+                    <div class="feature-box">
+                        <h4 class="success">💻 Software Development</h4>
+                        <ul class="smaller">
+                            <li>Build production-grade services</li>
+                            <li>Write clean, maintainable code</li>
+                            <li>Comprehensive testing strategies</li>
+                            <li>Code review & quality standards</li>
+                            <li>Documentation standards</li>
+                            <li>Technical debt management</li>
+                            <li>Refactoring & modernization</li>
+                        </ul>
+                    </div>
+                    <div class="feature-box">
+                        <h4 class="success">🏗️ System Design</h4>
+                        <ul class="smaller">
+                            <li>Design scalable architectures</li>
+                            <li>Evaluate technology choices</li>
+                            <li>Performance optimization</li>
+                            <li>GPU resource optimization</li>
+                            <li>API design</li>
+                        </ul>
+                    </div>
+                    <div class="feature-box">
+                        <h4 class="success">🔬 Innovation & Research</h4>
+                        <ul class="smaller">
+                            <li>Evaluate new technologies</li>
+                            <li>Proof of concept development</li>
+                            <li>Technical experimentation</li>
+                            <li>Continuous learning culture</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>MLE is a Caretaker Team</h2>
+                <div class="feature-grid">
+                    <div class="feature-box">
+                        <h4 class="success">🛡️ System Reliability</h4>
+                        <ul class="smaller">
+                            <li>Proactive issue detection</li>
+                            <li>Incident response & postmortems</li>
+                        </ul>
+                    </div>
+                    <div class="feature-box">
+                        <h4 class="success">🔧 Maintenance & Support</h4>
+                        <ul class="smaller">
+                            <li>Dependency updates & patches</li>
+                            <li>Technical debt prioritization</li>
+                            <li>Legacy service maintenance</li>
+                        </ul>
+                    </div>
+                    <div class="feature-box">
+                        <h4 class="success">📊 Observability</h4>
+                        <ul class="smaller">
+                            <li>Comprehensive logging</li>
+                            <li>Metrics & alerting</li>
+                            <li>Distributed tracing</li>
+                            <li>Dashboard creation & maintenance</li>
+                            <li>Monitor deployments</li>
+                        </ul>
                     </div>
                 </div>
             </section>
@@ -2512,10 +2815,40 @@
                     </div>
                 </div>
             </section>
+            <!-- SECTION 3: INTRODUCTION -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="3.|Introduction">
+                <h1>3. Introduction</h1>
+                <h3>The Challenge of Long-Running Operations</h3>
+            </section>
 
-            <!-- SECTION 3: CORE CONCEPTS -->
-            <section class="center" data-background-color="#0066FF" data-section-nav="3.|Core Concepts">
-                <h1>3. Core Concepts</h1>
+            <section>
+                <h2>What is Postgres LRO?</h2>
+                <p>A <strong>Go library</strong> providing production-grade infrastructure for managing asynchronous, long-running operations using PostgreSQL.</p>
+                <br>
+                <div class="feature-grid">
+                    <div class="feature-box">
+                        <h4>🎯 Purpose</h4>
+                        <p>Enable AI/computation services to handle time-intensive operations without blocking</p>
+                    </div>
+                    <div class="feature-box">
+                        <h4>⚙️ Backend</h4>
+                        <p>PostgreSQL-powered work queue with complete state management</p>
+                    </div>
+                    <div class="feature-box">
+                        <h4>📊 Production Use</h4>
+                        <p>Powers PARL, tooth-recognition, ai-scan-orientation services</p>
+                    </div>
+                    <div class="feature-box">
+                        <h4>🚀 Current Version</h4>
+                        <p>v1.15.0 with worker versioning & soft delete</p>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- SECTION 4: CORE CONCEPTS -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="4.|Core Concepts">
+                <h1>4. Core Concepts</h1>
                 <h3>Foundations of the LRO Framework</h3>
             </section>
 
@@ -2530,12 +2863,6 @@
                     <li><strong>Metadata</strong> (tracing context, account ID, timestamps)</li>
                 </ul>
                 <br>
-                <pre class="smaller"><code class="language-go">type Operation struct {
-    Name     string           // "operations/<uuid>"
-    Done     bool             // Completion status
-    Metadata *anypb.Any       // Original request
-    Result   isOperation_Result // Response or Error
-}</code></pre>
             </section>
 
             <section>
@@ -2554,8 +2881,8 @@
                         <div class="queue-item draining" style="animation-delay: 1.2s;"></div>
                     </div>
                     <div style="text-align: center;">
-                        <div style="font-size: 2em;">→</div>
-                        <p style="font-size: 0.8em; margin-top: 10px;"><strong>Workers Process</strong></p>
+                        <p style="font-size: 0.8em; margin-bottom: 10px;"><strong>Completed requests</strong></p>
+                        <div style="font-size: 2em;">↓</div>
                     </div>
                 </div>
                 <div class="feature-grid">
@@ -2574,12 +2901,11 @@
                         <ul class="smaller">
                             <li>Large, historical</li>
                             <li>Optimized for queries</li>
-                            <li>Append-only</li>
                         </ul>
                     </div>
                 </div>
                 <br>
-                <p class="smaller"><em>Why two tables? Keeps claim queries fast by avoiding index bloat from millions of completed operations.</em></p>
+                <p class="smaller"><em>Why two tables? Keeps claim queries fast by avoiding index bloat from thousands of completed operations.</em></p>
             </section>
 
             <section>
@@ -2629,18 +2955,11 @@
                     <li><strong>Prevents duplicates:</strong> Only one worker processes each item</li>
                 </ul>
                 <br>
-                <pre class="smaller"><code class="language-sql">-- Atomic claim mechanism
-UPDATE workitems_active SET
-    status='running',
-    claimed_by='worker-123',
-    claimed_until=NOW() + interval '60 seconds'
-WHERE id = (SELECT ... FOR UPDATE SKIP LOCKED)
-RETURNING *;</code></pre>
             </section>
 
-            <!-- SECTION 4: MAJOR FEATURES -->
-            <section class="center" data-background-color="#0066FF" data-section-nav="4.|Major Features">
-                <h1>4. Major Features</h1>
+            <!-- SECTION 5: MAJOR FEATURES -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="5.|Major Features">
+                <h1>5. Major Features</h1>
                 <h3>Production-Ready Capabilities</h3>
             </section>
 
@@ -2860,9 +3179,9 @@ export REMOTEDEV=bob
 export IS_PRODUCTION=false</code></pre>
             </section>
 
-            <!-- SECTION 5: ARCHITECTURE -->
-            <section class="center" data-background-color="#0066FF" data-section-nav="5.|Architecture Overview">
-                <h1>5. Architecture Overview</h1>
+            <!-- SECTION 6: ARCHITECTURE -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="6.|Architecture Overview">
+                <h1>6. Architecture Overview</h1>
                 <h3>System Components & Data Flow</h3>
             </section>
 
@@ -3047,9 +3366,9 @@ export IS_PRODUCTION=false</code></pre>
                 <p class="smaller"><strong>Garbage Collection:</strong> Items deleted after 30 days (or 24h if soft-deleted) unless persistence mode enabled</p>
             </section>
 
-            <!-- SECTION 6: LIFECYCLE -->
-            <section class="center" data-background-color="#0066FF" data-section-nav="6.|Work Item Lifecycle">
-                <h1>6. Work Item Lifecycle</h1>
+            <!-- SECTION 7: LIFECYCLE -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="7.|Work Item Lifecycle">
+                <h1>7. Work Item Lifecycle</h1>
                 <h3>Deep Dive with Diagrams</h3>
             </section>
 
@@ -3479,9 +3798,9 @@ export IS_PRODUCTION=false</code></pre>
                 <p class="smaller"><strong class="warning">Alert:</strong> Exhausted items indicate systematic issue (bad input, OOM, bug)</p>
             </section>
 
-            <!-- SECTION 7: EVOLUTION -->
-            <section class="center" data-background-color="#0066FF" data-section-nav="7.|Evolution Timeline">
-                <h1>7. Evolution Timeline</h1>
+            <!-- SECTION 8: EVOLUTION -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="8.|Evolution Timeline">
+                <h1>8. Evolution Timeline</h1>
                 <h3>From v1.0 to v1.15</h3>
             </section>
 
@@ -3635,9 +3954,9 @@ export IS_PRODUCTION=false</code></pre>
                 </div>
             </section>
 
-            <!-- SECTION 8: USAGE PATTERNS -->
-            <section class="center" data-background-color="#0066FF" data-section-nav="8.|Usage Patterns">
-                <h1>8. Usage Patterns</h1>
+            <!-- SECTION 9: USAGE PATTERNS -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="9.|Usage Patterns">
+                <h1>9. Usage Patterns</h1>
                 <h3>How to Build with Postgres LRO</h3>
             </section>
 
@@ -3796,9 +4115,9 @@ REMOTEDEV=alice                    # Developer isolation
 DEBUG=true</code></pre>
             </section>
 
-            <!-- SECTION 9: SUMMARY -->
-            <section class="center" data-background-color="#0066FF" data-section-nav="9.|Summary & Questions">
-                <h1>9. Summary</h1>
+            <!-- SECTION 10: SUMMARY -->
+            <section class="center" data-background-color="#0066FF" data-section-nav="10.|Summary & Questions">
+                <h1>10. Summary</h1>
                 <h3>Key Takeaways</h3>
             </section>
 
