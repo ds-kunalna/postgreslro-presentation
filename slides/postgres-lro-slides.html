@@ -1835,6 +1835,219 @@
         .star-connection:nth-child(9) { --connection-length: 250px; transform: translate(-1.5px, -1.5px) rotate(90deg); }    /* To Bottom */
         .star-connection:nth-child(11) { --connection-length: 280px; transform: translate(-1.5px, -1.5px) rotate(150deg); }  /* To Bottom Left */
         .star-connection:nth-child(13) { --connection-length: 280px; transform: translate(-1.5px, -1.5px) rotate(210deg); }  /* To Top Left */
+
+        /* DSFlow Section Styles */
+        .two-column-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .column h3 {
+            color: var(--ds-blue);
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+
+        /* Workflow grid */
+        .workflow-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .workflow-step {
+            background: var(--ds-light-gray);
+            border-radius: 12px;
+            padding: 20px;
+            border: 2px solid var(--ds-blue);
+            position: relative;
+        }
+
+        .step-number {
+            position: absolute;
+            top: -16px;
+            left: 24px;
+            width: 40px;
+            height: 40px;
+            background: var(--ds-blue);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3em;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0, 102, 255, 0.3);
+        }
+
+        .workflow-step h3 {
+            margin-top: 12px;
+            margin-bottom: 12px;
+            color: var(--ds-blue);
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        /* File tree */
+        .file-tree {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .file-tree li {
+            margin: 6px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75em;
+            line-height: 1.5;
+        }
+
+        .file-tree ul {
+            list-style: none;
+            padding-left: 20px;
+            margin-top: 4px;
+        }
+
+        .file-tree code {
+            color: var(--ds-blue);
+            background: var(--ds-light-gray);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        /* Case study */
+        .case-study-container {
+            margin-top: 20px;
+        }
+
+        .challenge {
+            background: #fff3cd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 5px solid #ffc107;
+        }
+
+        .challenge h3 {
+            color: var(--ds-dark-gray);
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+
+        .before-after {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .before, .after {
+            background: var(--ds-light-gray);
+            border-radius: 8px;
+            padding: 20px;
+            border: 2px solid #ddd;
+        }
+
+        .before {
+            border-left: 5px solid #dc3545;
+        }
+
+        .before h3 {
+            color: #dc3545;
+            font-weight: bold;
+            font-size: 1.05em;
+            margin-bottom: 10px;
+        }
+
+        .after {
+            border-left: 5px solid #28a745;
+        }
+
+        .after h3 {
+            color: #28a745;
+            font-weight: bold;
+            font-size: 1.05em;
+            margin-bottom: 10px;
+        }
+
+        .time-total {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 2px solid var(--ds-blue);
+            font-size: 1em;
+            text-align: center;
+            font-weight: bold;
+            color: var(--ds-blue);
+        }
+
+        /* Metrics grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .metric {
+            background: var(--ds-light-gray);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            border: 2px solid var(--ds-blue);
+            box-shadow: 0 2px 8px rgba(0, 102, 255, 0.1);
+        }
+
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: var(--ds-blue);
+            margin-bottom: 8px;
+        }
+
+        .metric-label {
+            color: var(--ds-dark-gray);
+            font-size: 0.8em;
+            font-weight: 500;
+        }
+
+        /* Status note */
+        .status-note {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .status-note p {
+            margin: 0;
+            color: var(--ds-dark-gray);
+            font-weight: 500;
+            font-size: 0.9em;
+        }
+
+        /* Highlight text */
+        .highlight-text {
+            background: #e7f3ff;
+            border-left: 5px solid var(--ds-blue);
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .highlight-text code {
+            color: var(--ds-blue);
+            background: white;
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
     </style>
 </head>
 <body>
@@ -3355,7 +3568,263 @@ DEBUG=true</code></pre>
             <!-- SECTION 9: DSFLOW -->
             <section class="center" data-background-color="#0066FF" data-section-nav="9.|DSFlow">
                 <h1>9. DSFlow</h1>
-                <h3>Integration with DSFlow</h3>
+                <h3>From Zero to Production in Minutes</h3>
+            </section>
+
+            <section>
+                <h2>DSFlow: Service Scaffolding Tool</h2>
+                <div class="two-column-layout">
+                    <div class="column">
+                        <h3>What It Is</h3>
+                        <ul>
+                            <li>CLI plugin for DSCore</li>
+                            <li>Bootstraps postgres-lro services from templates</li>
+                            <li>Single YAML config → complete service</li>
+                            <li>Optional AI-assisted code generation</li>
+                            <li><strong>Status:</strong> Alpha (actively developed)</li>
+                        </ul>
+                    </div>
+                    <div class="column">
+                        <h3>Why It Matters</h3>
+                        <ul class="value-list">
+                            <li>⚡️ <strong>Speed:</strong> Minutes vs. days to bootstrap</li>
+                            <li>✅ <strong>Consistency:</strong> Same patterns across all teams</li>
+                            <li>📦 <strong>Completeness:</strong> Code + infrastructure + tests</li>
+                            <li>🔧 <strong>Customizable:</strong> Generated code is yours to edit</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>The 3-Step Workflow</h2>
+                <div class="workflow-grid">
+                    <div class="workflow-step">
+                        <div class="step-number">1</div>
+                        <h3>Write Config</h3>
+                        <pre><code class="yaml">infrastructure:
+  regions: [d2, s2, r1, r2]
+  team: mle
+  group: dia
+
+lro_config:
+  service_name: cbct-anatomy-segmentation-computation
+  enable_persistence_mode: true
+  enable_request_caching: true
+  whitelist_services: [dicom-service, blob-storage]
+
+worker_config:
+  service_name: cbct-anatomy-segmentation-worker
+  compute_containers:
+    - docker_image: "artifactory.../my-model:v1.2.3"
+      min_memory: "4Gi"
+      max_memory: "16Gi"
+      need_gpu: true</code></pre>
+                    </div>
+
+                    <div class="workflow-step">
+                        <div class="step-number">2</div>
+                        <h3>Generate</h3>
+                        <pre><code class="bash"># Bootstrap LRO service
+dsflow bootstrap --lro \
+  --config dsflow.yaml \
+  --output ./generated
+
+# Bootstrap Worker service
+dsflow bootstrap --worker \
+  --config dsflow.yaml \
+  --output ./generated
+
+# Optional: AI-assisted code generation
+dsflow ai-generate --lro \
+  --config dsflow.yaml</code></pre>
+                        <p class="fragment">📦 <strong>Result:</strong> 21 files generated</p>
+                    </div>
+
+                    <div class="workflow-step">
+                        <div class="step-number">3</div>
+                        <h3>Deploy</h3>
+                        <pre><code class="bash"># Build and push containers
+make build
+make push
+
+# Deploy to dev environment
+kubectl apply -k infrastructure/kubernetes/overlays/dev
+
+# Provision infrastructure
+cd infrastructure/terraform
+terraform apply
+
+# Run smoke tests
+make test-smoke</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>What Gets Generated</h2>
+                <div class="two-column-layout">
+                    <div class="column">
+                        <h3>Service Code</h3>
+                        <ul class="file-tree">
+                            <li>📄 <code>proto/api.proto</code> - gRPC API definition</li>
+                            <li>📄 <code>proto/internal.proto</code> - Internal API definition</li>
+                            <li>📄 <code>proto/buf.gen.yaml</code> - Protobuf codegen</li>
+                            <li>📄 <code>service/main.go</code> - Service entry point</li>
+                            <li>📄 <code>service/handler.go</code> - Request handling, caching, validation</li>
+                            <li>📄 <code>api.go</code> - Client API functions</li>
+                            <li>📄 <code>testsuite/api_test.go</code> - Smoketests</li>
+                            <li>📄 <code>testsuite/utils_test.go</code> - Test utilities</li>
+                            <li>📄 <code>Dockerfile</code> - Container build file</li>
+                            <li>📄 <code>README.md</code> - Service documentation</li>
+                        </ul>
+                    </div>
+                    <div class="column">
+                        <h3>Infrastructure</h3>
+                        <ul class="file-tree">
+                            <li>📁 <code>k8s/base-overlay/</code>
+                                <ul>
+                                    <li>📄 <code>deployment.yaml</code></li>
+                                    <li>📄 <code>config-map.yaml</code></li>
+                                </ul>
+                            </li>
+                            <li>📁 <code>k8s/overlays/</code> - Per-region configs
+                                <ul>
+                                    <li>📁 <code>d2/deployment.yaml</code></li>
+                                    <li>📁 <code>s2/deployment.yaml</code></li>
+                                    <li>📁 <code>r1/deployment.yaml</code></li>
+                                    <li>📁 <code>r2/deployment.yaml</code></li>
+                                </ul>
+                            </li>
+                            <li>📄 <code>Buildfile.yaml</code> - Cloud build config</li>
+                            <li>📄 <code>Makefile</code> - Build targets</li>
+                            <li>📄 <code>catalog-info.yaml</code> - Backstage metadata</li>
+                            <li>📄 <code>terraform/service-name.tf</code> - GCP resources</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>Real Example: CBCT Anatomy Segmentation</h2>
+                <div class="case-study-container">
+                    <div class="challenge">
+                        <h3>📋 Challenge</h3>
+                        <ul>
+                            <li>GPU-intensive computation (4-16 GB memory)</li>
+                            <li>Multi-region deployment (d2, s2, r1, r2)</li>
+                            <li>Integration with blob storage + DICOM service</li>
+                            <li>Request caching for expensive operations</li>
+                            <li>Need production-ready service quickly</li>
+                        </ul>
+                    </div>
+
+                    <div class="before-after">
+                        <div class="before">
+                            <h3>❌ Without DSFlow</h3>
+                            <ul>
+                                <li>2-3 days: Copy templates from existing service</li>
+                                <li>4-6 hours: Update all configs, package names</li>
+                                <li>2-3 hours: Fix copy-paste errors</li>
+                                <li>2-4 hours: Write Kubernetes manifests</li>
+                                <li>2-3 hours: Set up Terraform</li>
+                                <li>1-2 hours: Write integration tests</li>
+                            </ul>
+                            <p class="time-total">⏱ <strong>Total: 2-3 days</strong></p>
+                        </div>
+
+                        <div class="after">
+                            <h3>✅ With DSFlow</h3>
+                            <pre><code class="bash"># Write dsflow.yaml (10 minutes)
+vim dsflow.yaml
+
+# Generate everything (30 seconds)
+dsflow bootstrap --lro \
+  --config dsflow.yaml \
+  --output ./cbct-service
+
+dsflow bootstrap --worker \
+  --config dsflow.yaml \
+  --output ./cbct-service
+
+# Review and customize (30-60 minutes)
+# Deploy (5 minutes)
+make build && kubectl apply -k k8s/overlays/dev</code></pre>
+                            <p class="time-total">⏱ <strong>Total: ~2 hours</strong></p>
+                        </div>
+                    </div>
+
+                    <div class="results fragment">
+                        <h3>📊 Results</h3>
+                        <div class="metrics-grid">
+                            <div class="metric">
+                                <div class="metric-value">15x</div>
+                                <div class="metric-label">Faster Setup</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-value">4</div>
+                                <div class="metric-label">Regions Deployed</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-value">Zero</div>
+                                <div class="metric-label">Config Errors</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-value">100%</div>
+                                <div class="metric-label">Test Coverage</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>Getting Started with DSFlow</h2>
+                <div class="two-column-layout">
+                    <div class="column">
+                        <h3>Installation</h3>
+                        <pre><code class="bash"># Clone the repository
+git clone [dsflow-repo-url]
+cd dscore-dsflow
+
+# Build the plugin
+make build
+
+# Verify installation
+./run-with-local-plugins.sh dsflow --help</code></pre>
+                    </div>
+
+                    <div class="column">
+                        <h3>Quick Start</h3>
+                        <pre><code class="bash"># 1. Create config
+cp dsflow.yaml.example my-service.yaml
+vim my-service.yaml
+
+# 2. Bootstrap service
+./run-with-local-plugins.sh dsflow bootstrap \
+  --lro \
+  --config my-service.yaml \
+  --output ./my-service
+
+# 3. Customize and deploy
+cd my-service
+make build
+kubectl apply -k k8s/overlays/dev</code></pre>
+                    </div>
+                </div>
+
+                <div class="next-steps fragment">
+                    <h3>📚 Resources</h3>
+                    <ul class="resources-list">
+                        <li>📖 <strong>DSFlow README:</strong> Full config reference and examples</li>
+                        <li>🎯 <strong>postgres-lro Docs:</strong> Framework features and patterns</li>
+                        <li>💬 <strong>MLE Team:</strong> Support and questions</li>
+                    </ul>
+                </div>
+
+                <div class="status-note fragment">
+                    <p>⚠️ <strong>Note:</strong> DSFlow is currently in <strong>alpha</strong>. Interfaces and generated output may change. Recommended for new services, consult team before migrating existing services.</p>
+                </div>
             </section>
 
             <!-- SECTION 10: SUMMARY -->
