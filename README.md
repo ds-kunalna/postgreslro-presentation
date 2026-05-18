@@ -7,5 +7,5 @@ A presentation about postgres LRO
 To open the presentation in browser, use
 
 ```bash
-open postgres-lro-slides.html
+open slides/postgres-lro-slides.html
 ```
