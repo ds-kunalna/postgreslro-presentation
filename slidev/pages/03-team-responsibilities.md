@@ -17,7 +17,7 @@ class: section-divider
 
 ## Core Responsibilities
 
-<FeatureGrid :features="[
+<FeatureGrid size="large" :features="[
   {
     title: 'Platform Foundation',
     icon: '🔧',

@@ -192,9 +192,11 @@ This explosive growth and evolution drove the need for a robust, scalable framew
 
 ---
 
-## The Problem vs The Solution
+<ProblemSection />
 
-<TimelineComparison />
+---
+
+<SolutionSection />
 
 ---
 
