@@ -116,10 +116,13 @@ if (typeof window !== 'undefined') {
 .drawer-header {
   position: sticky;
   top: 0;
-  background: linear-gradient(135deg, var(--ds-blue) 0%, var(--ds-dark-blue) 100%);
+  background: linear-gradient(135deg, var(--ds-blue, #0066FF) 0%, var(--ds-dark-blue, #004BB5) 100%);
   padding: 24px;
   z-index: 10;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  min-height: 70px;
+  display: flex;
+  align-items: center;
 }
 
 .drawer-header h3 {
@@ -127,16 +130,15 @@ if (typeof window !== 'undefined') {
   color: white;
   font-size: 1.3em;
   font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
 .drawer-body {
-  padding: 20px 16px 80px 16px;
+  padding: 20px 16px 400px 16px;
   background: #fafafa;
 }
 
 .drawer-footer {
-  position: sticky;
-  bottom: 0;
   background: rgba(255, 255, 255, 0.98);
   border-top: 2px solid rgba(0, 102, 255, 0.2);
   padding: 20px 24px;

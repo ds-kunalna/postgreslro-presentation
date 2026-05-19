@@ -1,0 +1,18 @@
+infrastructure:
+  regions: [d2, s2, r1, r2]
+  team: mle
+  group: dia
+
+lro_config:
+  service_name: cbct-anatomy-segmentation-computation
+  enable_persistence_mode: true
+  enable_request_caching: true
+  whitelist_services: [dicom-service, blob-storage]
+
+worker_config:
+  service_name: cbct-anatomy-segmentation-worker
+  compute_containers:
+    - docker_image: "artifactory.../my-model:v1.2.3"
+      min_memory: "4Gi"
+      max_memory: "16Gi"
+      need_gpu: true

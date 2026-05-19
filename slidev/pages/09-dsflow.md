@@ -44,26 +44,7 @@ class: section-divider
 
 ### Step 1: Write Config
 
-```yaml
-infrastructure:
-  regions: [d2, s2, r1, r2]
-  team: mle
-  group: dia
-
-lro_config:
-  service_name: cbct-anatomy-segmentation-computation
-  enable_persistence_mode: true
-  enable_request_caching: true
-  whitelist_services: [dicom-service, blob-storage]
-
-worker_config:
-  service_name: cbct-anatomy-segmentation-worker
-  compute_containers:
-    - docker_image: "artifactory.../my-model:v1.2.3"
-      min_memory: "4Gi"
-      max_memory: "16Gi"
-      need_gpu: true
-```
+<<< @/snippets/dsflow-config.yaml yaml
 
 ---
 
@@ -71,21 +52,7 @@ worker_config:
 
 ### Step 2: Generate
 
-```bash
-# Bootstrap LRO service
-dsflow bootstrap --lro \
-  --config dsflow.yaml \
-  --output ./generated
-
-# Bootstrap Worker service
-dsflow bootstrap --worker \
-  --config dsflow.yaml \
-  --output ./generated
-
-# Optional: AI-assisted code generation
-dsflow ai-generate --lro \
-  --config dsflow.yaml
-```
+<<< @/snippets/dsflow-bootstrap.sh bash
 
 <div v-click>
 
@@ -99,21 +66,7 @@ dsflow ai-generate --lro \
 
 ### Step 3: Deploy
 
-```bash
-# Build and push containers
-make build
-make push
-
-# Deploy to dev environment
-kubectl apply -k infrastructure/kubernetes/overlays/dev
-
-# Provision infrastructure
-cd infrastructure/terraform
-terraform apply
-
-# Run smoke tests
-make test-smoke
-```
+<<< @/snippets/dsflow-deploy.sh bash
 
 ---
 
@@ -196,23 +149,7 @@ make test-smoke
 
 ### ✅ With DSFlow
 
-```bash
-# Write dsflow.yaml (10 minutes)
-vim dsflow.yaml
-
-# Generate everything (30 seconds)
-dsflow bootstrap --lro \
-  --config dsflow.yaml \
-  --output ./cbct-service
-
-dsflow bootstrap --worker \
-  --config dsflow.yaml \
-  --output ./cbct-service
-
-# Review and customize (30-60 minutes)
-# Deploy (5 minutes)
-make build && kubectl apply -k k8s/overlays/dev
-```
+<<< @/snippets/dsflow-example-no-dsflow.sh bash
 
 **⏱ Total: ~2 hours**
 
@@ -260,17 +197,7 @@ make build && kubectl apply -k k8s/overlays/dev
 
 ### Installation
 
-```bash
-# Clone the repository
-git clone [dsflow-repo-url]
-cd dscore-dsflow
-
-# Build the plugin
-make build
-
-# Verify installation
-./run-with-local-plugins.sh dsflow --help
-```
+<<< @/snippets/dsflow-install.sh bash
 
 </div>
 
@@ -278,22 +205,7 @@ make build
 
 ### Quick Start
 
-```bash
-# 1. Create config
-cp dsflow.yaml.example my-service.yaml
-vim my-service.yaml
-
-# 2. Bootstrap service
-./run-with-local-plugins.sh dsflow bootstrap \
-  --lro \
-  --config my-service.yaml \
-  --output ./my-service
-
-# 3. Customize and deploy
-cd my-service
-make build
-kubectl apply -k k8s/overlays/dev
-```
+<<< @/snippets/dsflow-quickstart.sh bash
 
 </div>
 

@@ -70,21 +70,7 @@ class: section-divider
 
 **Business Value:** Zero-downtime deployments, no lost work during updates
 
-```plaintext
-SIGTERM received
-    │
-    ├─▶ Main loop stops polling (no new work)
-    │
-    ├─▶ In-progress tasks continue (detached context)
-    │   └─▶ Claim renewal keeps items locked
-    │
-    ├─▶ WaitGroup waits for:
-    │   ├─ All task goroutines
-    │   ├─ Claim renewal goroutines
-    │   └─ Background tasks
-    │
-    └─▶ Database connection closed
-```
+<<< @/snippets/graceful-shutdown.txt
 
 **Technical Key:** Detached context allows tasks to complete independently of shutdown signal.
 
@@ -101,12 +87,7 @@ SIGTERM received
 - **Retry tracking:** `claimed_count` increments on each attempt
 - **Exhaustion limit:** After MAX_CLAIM_RETRIES (default: 3), marked EXHAUSTED
 
-```plaintext
-Attempt 1: Worker A claims → crashes → claim expires
-Attempt 2: Worker B claims → crashes → claim expires
-Attempt 3: Worker C claims → crashes → claim expires
-Cleanup: claimed_count >= 3 → status = EXHAUSTED
-```
+<<< @/snippets/error-retry.txt
 
 ---
 
@@ -145,27 +126,6 @@ Cleanup: claimed_count >= 3 → status = EXHAUSTED
 
 **Business Value:** Multiple developers can safely use shared dev database
 
-```plaintext
-┌─────────────────────────────────────────────────────┐
-│          Shared PostgreSQL Database                 │
-│                                                     │
-│  Alice's work items (remoteDev="alice")            │
-│      ↓ claimed only by Alice's worker              │
-│                                                     │
-│  Bob's work items (remoteDev="bob")                │
-│      ↓ claimed only by Bob's worker                │
-│                                                     │
-│  Common work items (no remoteDev tag)              │
-│      ↓ claimed by any non-isolated worker          │
-└─────────────────────────────────────────────────────┘
-```
+<<< @/snippets/remote-dev-diagram.txt
 
-```bash
-# Alice's environment
-export REMOTEDEV=alice
-export IS_PRODUCTION=false
-
-# Bob's environment
-export REMOTEDEV=bob
-export IS_PRODUCTION=false
-```
+<<< @/snippets/remote-dev-env.sh bash

@@ -1,0 +1,13 @@
+SIGTERM received
+    │
+    ├─▶ Main loop stops polling (no new work)
+    │
+    ├─▶ In-progress tasks continue (detached context)
+    │   └─▶ Claim renewal keeps items locked
+    │
+    ├─▶ WaitGroup waits for:
+    │   ├─ All task goroutines
+    │   ├─ Claim renewal goroutines
+    │   └─ Background tasks
+    │
+    └─▶ Database connection closed
