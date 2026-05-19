@@ -221,17 +221,19 @@ const asyncBenefits = [
 .benefits-list {
   list-style: none;
   padding: 0;
-  margin: 10px 0;
+  margin: 8px 0;
+  font-size: 0.85em;
+  line-height: 1.4;
 }
 
 .error-item {
   color: #FF4B4B;
-  margin: 8px 0;
+  margin: 5px 0;
 }
 
 .success-item {
   color: #00B388;
-  margin: 8px 0;
+  margin: 5px 0;
 }
 
 @keyframes timelineBlocking {

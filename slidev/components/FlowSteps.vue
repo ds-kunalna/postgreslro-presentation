@@ -359,21 +359,21 @@ const currentStep = ref(1)
 
 .what-happens {
   background: #f8f9fa;
-  padding: 12px 16px;
+  padding: 10px 14px;
   border-radius: 8px;
-  margin: 15px auto;
+  margin: 12px auto;
   max-width: 700px;
 }
 
 .what-happens h4 {
   margin-top: 0;
-  margin-bottom: 8px;
-  font-size: 0.85em;
+  margin-bottom: 6px;
+  font-size: 0.8em;
 }
 
 .what-happens ul {
-  font-size: 0.72em;
-  line-height: 1.5;
+  font-size: 0.68em;
+  line-height: 1.35;
   margin-bottom: 0;
 }
 
@@ -386,8 +386,8 @@ const currentStep = ref(1)
 
 .result {
   text-align: center;
-  font-size: 0.85em;
-  margin-top: 15px;
+  font-size: 0.8em;
+  margin-top: 12px;
   font-weight: bold;
 }
 

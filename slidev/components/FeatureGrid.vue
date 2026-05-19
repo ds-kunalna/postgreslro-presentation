@@ -35,19 +35,20 @@ defineProps<{
 .feature-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 15px;
-  margin: 0.5em 0;
+  gap: 10px;
+  margin: 0.3em 0;
+  font-size: 0.68em;
 }
 
 .feature-box {
   background: #f8f9fa;
-  padding: 15px;
+  padding: 10px;
   border-radius: 8px;
   border-left: 4px solid var(--ds-blue);
 }
 
 .feature-box h4 {
-  margin-bottom: 0.5em;
+  margin-bottom: 0.3em;
   color: var(--ds-blue);
   font-size: 1em;
 }
@@ -55,11 +56,18 @@ defineProps<{
 .feature-box ul {
   margin-left: 1em;
   font-size: 0.9em;
+  line-height: 1.2;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.feature-box li {
+  margin-bottom: 0.05em;
 }
 
 .feature-box p {
   font-size: 0.9em;
-  margin-top: 0.5em;
+  margin-top: 0.3em;
 }
 
 .smaller {

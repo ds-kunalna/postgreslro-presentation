@@ -145,38 +145,38 @@ class: section-divider
 
 ## The Complete Journey
 
-<div class="flex gap-10 items-end justify-center my-10 h-80">
+<div class="flex gap-10 items-end justify-center my-6 h-64">
 <div v-click class="flex flex-col items-center gap-2">
-  <div class="w-16 h-20 bg-gradient-to-br from-purple-500 to-blue-600 rounded-lg flex items-center justify-center text-white text-3xl font-bold">2</div>
-  <div class="text-sm text-gray-600 font-bold">2022</div>
+  <div class="w-16 h-16 bg-gradient-to-br from-purple-500 to-blue-600 rounded-lg flex items-center justify-center text-white text-2xl font-bold">2</div>
+  <div class="text-xs text-gray-600 font-bold">2022</div>
 </div>
 
 <div v-click class="flex flex-col items-center gap-2">
-  <div class="w-16 h-20 bg-gradient-to-br from-purple-500 to-blue-600 rounded-lg flex items-center justify-center text-white text-3xl font-bold">2</div>
-  <div class="text-sm text-gray-600 font-bold">2023</div>
+  <div class="w-16 h-16 bg-gradient-to-br from-purple-500 to-blue-600 rounded-lg flex items-center justify-center text-white text-2xl font-bold">2</div>
+  <div class="text-xs text-gray-600 font-bold">2023</div>
 </div>
 
 <div v-click class="flex flex-col items-center gap-2">
-  <div class="w-16 h-30 bg-gradient-to-br from-pink-500 to-purple-600 rounded-lg flex items-center justify-center text-white text-3xl font-bold">3</div>
-  <div class="text-sm text-gray-600 font-bold">2024</div>
+  <div class="w-16 h-24 bg-gradient-to-br from-pink-500 to-purple-600 rounded-lg flex items-center justify-center text-white text-2xl font-bold">3</div>
+  <div class="text-xs text-gray-600 font-bold">2024</div>
 </div>
 
 <div v-click class="flex flex-col items-center gap-2">
-  <div class="w-16 h-60 bg-gradient-to-br from-orange-400 to-pink-500 rounded-lg flex items-center justify-center text-white text-3xl font-bold">6</div>
-  <div class="text-sm text-gray-600 font-bold">2025</div>
+  <div class="w-16 h-48 bg-gradient-to-br from-orange-400 to-pink-500 rounded-lg flex items-center justify-center text-white text-2xl font-bold">6</div>
+  <div class="text-xs text-gray-600 font-bold">2025</div>
 </div>
 
 <div v-click class="flex flex-col items-center gap-2">
-  <div class="w-16 h-30 bg-gradient-to-br from-yellow-300 to-orange-400 rounded-lg flex items-center justify-center text-white text-3xl font-bold">3</div>
-  <div class="text-sm text-gray-600 font-bold">2026</div>
+  <div class="w-16 h-24 bg-gradient-to-br from-yellow-300 to-orange-400 rounded-lg flex items-center justify-center text-white text-2xl font-bold">3</div>
+  <div class="text-xs text-gray-600 font-bold">2026</div>
 </div>
 </div>
 
-<div v-click class="mt-12 p-8 bg-blue-50 rounded-xl border-2 border-blue-500">
+<div v-click class="mt-3 px-3 py-1.5 bg-blue-50 rounded-lg border-2 border-blue-500 text-xs">
 
 **📈 16 services • 3 replacements/evolutions • 1 retirement**
 
-<div v-click class="text-center text-gray-600 mt-4">
+<div v-click class="text-center text-gray-600 mt-0.5 text-xs">
 
 This explosive growth and evolution drove the need for a robust, scalable framework
 
@@ -184,8 +184,8 @@ This explosive growth and evolution drove the need for a robust, scalable framew
 
 </div>
 
-<div v-click class="mt-8 text-center">
-  <div class="inline-block px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg font-bold shadow-lg">
+<div v-click class="mt-3 text-center">
+  <div class="inline-block px-5 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg font-bold shadow-lg text-xs">
     → postgres-lro was born 🚀
   </div>
 </div>
