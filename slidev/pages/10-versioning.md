@@ -3,6 +3,6 @@ layout: center
 class: section-divider
 ---
 
-# 8. Versioning
+# 9. Versioning
 
 ### Version Management & Compatibility

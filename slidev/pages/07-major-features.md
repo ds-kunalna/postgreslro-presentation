@@ -3,7 +3,7 @@ layout: center
 class: section-divider
 ---
 
-# 5. Major Features
+# 6. Major Features
 
 ### Production-Ready Capabilities
 

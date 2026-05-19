@@ -3,7 +3,7 @@ layout: center
 class: section-divider
 ---
 
-# 1. MLE Team Responsibilities
+# 2. MLE Team Responsibilities
 
 ### Supporting Teams Across SECO
 

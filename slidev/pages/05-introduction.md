@@ -3,7 +3,7 @@ layout: center
 class: section-divider
 ---
 
-# 3. Introduction
+# 4. Introduction
 
 ### The Challenge of Long-Running Operations
 

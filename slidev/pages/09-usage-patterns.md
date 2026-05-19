@@ -3,7 +3,7 @@ layout: center
 class: section-divider
 ---
 
-# 7. Usage Patterns
+# 8. Usage Patterns
 
 ### How to Build with Postgres LRO
 

@@ -3,7 +3,7 @@ layout: center
 class: section-divider
 ---
 
-# 4. Core Concepts
+# 5. Core Concepts
 
 ### Foundations of the LRO Framework
 

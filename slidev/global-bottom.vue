@@ -1,22 +1,42 @@
 <template>
   <!-- Navigation Buttons -->
   <div class="nav-buttons">
-    <!-- Previous Button -->
+    <!-- Previous Slide Button (skip all clicks) -->
+    <button
+      class="nav-button slide-nav-button previous-slide-button"
+      @click="goToPreviousSlide"
+      :disabled="!hasPreviousSlide"
+      title="Previous slide (skip clicks)"
+    >
+      ⏮
+    </button>
+
+    <!-- Previous Item Button -->
     <button
       class="nav-button previous-button"
       @click="nav.prev()"
-      title="Previous slide (← or Shift)"
+      title="Previous item (← or Shift)"
     >
       ←
     </button>
 
-    <!-- Next Button -->
+    <!-- Next Item Button -->
     <button
       class="nav-button next-button"
       @click="nav.next()"
-      title="Next slide (→ or Space)"
+      title="Next item (→ or Space)"
     >
       →
+    </button>
+
+    <!-- Next Slide Button (skip all clicks) -->
+    <button
+      class="nav-button slide-nav-button next-slide-button"
+      @click="goToNextSlide"
+      :disabled="!hasNextSlide"
+      title="Next slide (skip clicks)"
+    >
+      ⏭
     </button>
   </div>
 
@@ -25,59 +45,107 @@
 
   <!-- Keyboard Hints -->
   <div class="keyboard-hints">
-    <kbd>→</kbd> Next • <kbd>←</kbd> Back • <kbd>o</kbd> Overview • <kbd>f</kbd> Fullscreen
+    <kbd>⏮</kbd> Prev Slide • <kbd>←</kbd> Prev Item • <kbd>→</kbd> Next Item • <kbd>⏭</kbd> Next Slide
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useNav } from '@slidev/client'
 import SectionsMenu from './components/SectionsMenu.vue'
 
 const nav = useNav()
+const { currentSlideNo, slides } = nav
+
+// Find the current slide's base number (first click)
+const currentSlideBase = computed(() => {
+  const current = slides.value.find((s: any) => s.no === currentSlideNo.value)
+  return current?.meta?.slide?.no ?? currentSlideNo.value
+})
+
+// Find previous slide (base number)
+const previousSlideNo = computed(() => {
+  // Get all unique slide base numbers
+  const slideNumbers = [...new Set(slides.value.map((s: any) => s.meta?.slide?.no ?? s.no))].sort((a: number, b: number) => a - b)
+  const currentIndex = slideNumbers.indexOf(currentSlideBase.value)
+  return currentIndex > 0 ? slideNumbers[currentIndex - 1] : null
+})
+
+// Find next slide (base number)
+const nextSlideNo = computed(() => {
+  // Get all unique slide base numbers
+  const slideNumbers = [...new Set(slides.value.map((s: any) => s.meta?.slide?.no ?? s.no))].sort((a: number, b: number) => a - b)
+  const currentIndex = slideNumbers.indexOf(currentSlideBase.value)
+  return currentIndex < slideNumbers.length - 1 ? slideNumbers[currentIndex + 1] : null
+})
+
+const hasPreviousSlide = computed(() => previousSlideNo.value !== null)
+const hasNextSlide = computed(() => nextSlideNo.value !== null)
+
+const goToPreviousSlide = () => {
+  if (previousSlideNo.value !== null) {
+    nav.go(previousSlideNo.value)
+  }
+}
+
+const goToNextSlide = () => {
+  if (nextSlideNo.value !== null) {
+    nav.go(nextSlideNo.value)
+  }
+}
 </script>
 
 <style scoped>
 .nav-buttons {
   position: fixed;
   bottom: 20px;
-  right: 200px;
+  right: 150px;
   display: flex;
-  gap: 10px;
+  gap: 8px;
   z-index: 998;
 }
 
 .nav-button {
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  border: 2px solid var(--ds-blue);
-  background: rgba(255, 255, 255, 0.95);
-  color: var(--ds-blue);
-  font-size: 1.5em;
+  min-width: 45px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: none;
+  background: white;
+  color: #333;
+  font-size: 1.3em;
+  font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.2s;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-.nav-button:hover {
+.nav-button:hover:not(:disabled) {
   background: var(--ds-blue);
   color: white;
   transform: scale(1.1);
-  box-shadow: 0 4px 12px rgba(0, 102, 255, 0.3);
+  box-shadow: 0 6px 20px rgba(0, 102, 255, 0.4);
 }
 
-.nav-button:active {
+.nav-button:active:not(:disabled) {
   transform: scale(0.95);
+}
+
+.nav-button:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+  color: #aaa;
+  background: #f5f5f5;
 }
 
 .keyboard-hints {
   position: fixed;
   bottom: 20px;
   left: 20px;
-  font-size: 0.75em;
+  font-size: 0.7em;
   color: rgba(0, 0, 0, 0.4);
   z-index: 1;
   background: rgba(255, 255, 255, 0.9);
