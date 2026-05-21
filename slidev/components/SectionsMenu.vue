@@ -132,7 +132,7 @@ if (typeof window !== 'undefined') {
   display: flex;
   align-items: center;
   gap: 10px;
-  opacity: 0.1;
+  opacity: 0;
   transform: translateX(-50%);
 }
 
