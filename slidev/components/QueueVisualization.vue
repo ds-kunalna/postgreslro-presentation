@@ -1,5 +1,7 @@
 <template>
   <div class="queue-visualization">
+    <SpeedControl id="queue-speed" />
+
     <div class="queue-section">
       <div class="queue-label">Work Items Queue</div>
       <div class="queue-box">
@@ -37,7 +39,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { useAnimationSpeed } from '../utils/useAnimationSpeed'
+import SpeedControl from './SpeedControl.vue'
+
+const { speed } = useAnimationSpeed()
 
 interface QueueItem {
   id: number
@@ -63,12 +69,15 @@ const workers = ref<Worker[]>([
   { processing: false, currentItem: null }
 ])
 
-// Simulate queue processing animation
-onMounted(() => {
+let processingInterval: NodeJS.Timeout | null = null
+
+const startProcessing = () => {
+  if (processingInterval) clearInterval(processingInterval)
+
   let itemCounter = 6
 
-  // Process items every 3 seconds
-  setInterval(() => {
+  // Process items every 3 seconds (adjusted by speed)
+  processingInterval = setInterval(() => {
     if (queueItems.value.length > 0) {
       const item = queueItems.value[0]
       item.draining = true
@@ -79,22 +88,35 @@ onMounted(() => {
         availableWorker.processing = true
         availableWorker.currentItem = item.id
 
-        // Worker finishes after 2.5 seconds
+        // Worker finishes after 2.5 seconds (adjusted by speed)
         setTimeout(() => {
           availableWorker.processing = false
           availableWorker.currentItem = null
-        }, 2500)
+        }, 2500 / speed.value)
       }
 
-      // Remove from queue after animation
+      // Remove from queue after animation (adjusted by speed)
       setTimeout(() => {
         queueItems.value.shift()
 
         // Add new item to queue
         queueItems.value.push({ id: itemCounter++, draining: false })
-      }, 800)
+      }, 800 / speed.value)
     }
-  }, 3000)
+  }, 3000 / speed.value)
+}
+
+// Simulate queue processing animation
+onMounted(() => {
+  startProcessing()
+})
+
+watch(speed, () => {
+  startProcessing()
+})
+
+onUnmounted(() => {
+  if (processingInterval) clearInterval(processingInterval)
 })
 </script>
 

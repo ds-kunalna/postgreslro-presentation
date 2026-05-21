@@ -52,6 +52,10 @@ src: ./pages/07-major-features.md
 ---
 
 ---
+src: ./pages/07b-advanced-features.md
+---
+
+---
 src: ./pages/08-demo.md
 ---
 

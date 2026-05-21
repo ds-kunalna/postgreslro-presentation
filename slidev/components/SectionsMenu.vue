@@ -66,8 +66,8 @@ const sections = computed<Section[]>(() => {
         // Extract title from slide title or first heading
         const title = slide.meta?.slide?.title || slide.title || ''
 
-        // Extract section number if present (e.g., "1. Title" -> number: "1", title: "Title")
-        const sectionMatch = title.match(/^(\d+)\.\s*(.+)$/)
+        // Extract section number if present (e.g., "1. Title" -> number: "1", title: "Title", "6b. Title" -> number: "6b", title: "Title")
+        const sectionMatch = title.match(/^([\d\w]+)\.\s*(.+)$/)
         if (sectionMatch) {
           return {
             number: sectionMatch[1],

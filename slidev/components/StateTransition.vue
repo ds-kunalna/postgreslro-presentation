@@ -1,5 +1,7 @@
 <template>
   <div class="state-transition-demo">
+    <SpeedControl id="state-speed" :disabled="isPlaying" />
+
     <div class="state-flow">
       <div class="state-row">
         <div
@@ -40,6 +42,10 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useAnimationSpeed } from '../utils/useAnimationSpeed'
+import SpeedControl from './SpeedControl.vue'
+
+const { speed } = useAnimationSpeed()
 
 type State = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'FAILED'
 
@@ -52,17 +58,17 @@ const playTransition = () => {
   isPlaying.value = true
   currentState.value = 'PENDING'
 
-  // Transition through states
+  // Transition through states (adjusted by speed)
   setTimeout(() => {
     currentState.value = 'IN_PROGRESS'
-  }, 1000)
+  }, 1000 / speed.value)
 
   setTimeout(() => {
     // 80% chance of success
     const success = Math.random() > 0.2
     currentState.value = success ? 'COMPLETED' : 'FAILED'
     isPlaying.value = false
-  }, 3000)
+  }, 3000 / speed.value)
 }
 </script>
 

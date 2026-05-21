@@ -1,5 +1,7 @@
 <template>
   <div class="heartbeat-demo">
+    <SpeedControl id="heartbeat-speed" />
+
     <div class="heartbeat-container">
       <div class="worker-status">
         <div class="worker-badge">
@@ -26,16 +28,28 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { useAnimationSpeed } from '../utils/useAnimationSpeed'
+import SpeedControl from './SpeedControl.vue'
 
+const { speed } = useAnimationSpeed()
 const heartbeatCount = ref(0)
 let interval: NodeJS.Timeout
 
-onMounted(() => {
-  // Increment heartbeat count every 2 seconds
+const startHeartbeat = () => {
+  if (interval) clearInterval(interval)
+  // Increment heartbeat count every 2 seconds (adjusted by speed)
   interval = setInterval(() => {
     heartbeatCount.value++
-  }, 2000)
+  }, 2000 / speed.value)
+}
+
+onMounted(() => {
+  startHeartbeat()
+})
+
+watch(speed, () => {
+  startHeartbeat()
 })
 
 onUnmounted(() => {

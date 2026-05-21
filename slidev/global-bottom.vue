@@ -8,7 +8,10 @@
       :disabled="!hasPreviousSlide"
       title="Previous slide (skip clicks)"
     >
-      ⏮
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M2 4 L2 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M14 5 L7 10 L14 15 Z" fill="currentColor"/>
+      </svg>
     </button>
 
     <!-- Previous Item Button -->
@@ -17,7 +20,9 @@
       @click="nav.prev()"
       title="Previous item (← or Shift)"
     >
-      ←
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 4 L6 10 L12 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
     </button>
 
     <!-- Next Item Button -->
@@ -26,7 +31,9 @@
       @click="nav.next()"
       title="Next item (→ or Space)"
     >
-      →
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M8 4 L14 10 L8 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
     </button>
 
     <!-- Next Slide Button (skip all clicks) -->
@@ -36,7 +43,10 @@
       :disabled="!hasNextSlide"
       title="Next slide (skip clicks)"
     >
-      ⏭
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 4 L18 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M6 5 L13 10 L6 15 Z" fill="currentColor"/>
+      </svg>
     </button>
   </div>
 
@@ -59,14 +69,14 @@ const { currentSlideNo, slides } = nav
 
 // Find the current slide's base number (first click)
 const currentSlideBase = computed(() => {
-  const current = slides.value.find((s: any) => s.no === currentSlideNo.value)
+  const current = (slides.value as any[]).find((s: any) => s.no === currentSlideNo.value)
   return current?.meta?.slide?.no ?? currentSlideNo.value
 })
 
 // Find previous slide (base number)
 const previousSlideNo = computed(() => {
   // Get all unique slide base numbers
-  const slideNumbers = [...new Set(slides.value.map((s: any) => s.meta?.slide?.no ?? s.no))].sort((a: number, b: number) => a - b)
+  const slideNumbers = [...new Set((slides.value as any[]).map((s: any) => s.meta?.slide?.no ?? s.no))].sort((a: number, b: number) => a - b)
   const currentIndex = slideNumbers.indexOf(currentSlideBase.value)
   return currentIndex > 0 ? slideNumbers[currentIndex - 1] : null
 })
@@ -74,7 +84,7 @@ const previousSlideNo = computed(() => {
 // Find next slide (base number)
 const nextSlideNo = computed(() => {
   // Get all unique slide base numbers
-  const slideNumbers = [...new Set(slides.value.map((s: any) => s.meta?.slide?.no ?? s.no))].sort((a: number, b: number) => a - b)
+  const slideNumbers = [...new Set((slides.value as any[]).map((s: any) => s.meta?.slide?.no ?? s.no))].sort((a: number, b: number) => a - b)
   const currentIndex = slideNumbers.indexOf(currentSlideBase.value)
   return currentIndex < slideNumbers.length - 1 ? slideNumbers[currentIndex + 1] : null
 })

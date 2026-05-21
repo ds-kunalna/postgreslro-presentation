@@ -1,16 +1,7 @@
 <template>
   <div class="star-topology-container" :key="speed">
-    <!-- Animation Speed Controls -->
-    <div class="speed-controls">
-      <div class="speed-label">Speed</div>
-      <button
-        v-for="option in speedOptions"
-        :key="option.value"
-        :class="['speed-btn', { active: speed === option.value }]"
-        @click="speed = option.value"
-      >
-        {{ option.label }}
-      </button>
+    <div class="speed-control-wrapper">
+      <SpeedControl id="star-speed" />
     </div>
 
     <!-- Center: MLE Team - shows immediately -->
@@ -34,7 +25,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { useAnimationSpeed } from '../utils/useAnimationSpeed'
+import SpeedControl from './SpeedControl.vue'
+
+const { speed } = useAnimationSpeed()
 
 const teams = [
   { name: 'IOC<br>(Implantology On Core)' },
@@ -43,14 +37,6 @@ const teams = [
   { name: 'DXAI Semantics' },
   { name: 'Automation' },
   { name: 'Treatment Applications 1' }
-]
-
-const speed = ref(1)
-const speedOptions = [
-  { label: '0.25x', value: 0.25 },
-  { label: '0.5x', value: 0.5 },
-  { label: '0.75x', value: 0.75 },
-  { label: '1x', value: 1.0 }
 ]
 
 const getConnectionDelay = (index: number) => {
@@ -98,47 +84,11 @@ const getConnectionStyle = (index: number) => {
   transform: scale(0.85);
 }
 
-.speed-controls {
+.speed-control-wrapper {
   position: absolute;
   top: -40px;
   right: 0;
-  display: flex;
-  flex-direction: row;
-  gap: 8px;
   z-index: 100;
-  background: rgba(255, 255, 255, 0.9);
-  padding: 8px 12px;
-  border-radius: 6px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  align-items: center;
-}
-
-.speed-label {
-  font-size: 0.7em;
-  font-weight: 600;
-  color: #333;
-  margin-right: 4px;
-}
-
-.speed-btn {
-  padding: 4px 10px;
-  border: 2px solid #0066ff;
-  background: white;
-  color: #0066ff;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.65em;
-  font-weight: 600;
-  transition: all 0.2s ease;
-}
-
-.speed-btn:hover {
-  background: #e6f0ff;
-}
-
-.speed-btn.active {
-  background: #0066ff;
-  color: white;
 }
 
 .star-center {
