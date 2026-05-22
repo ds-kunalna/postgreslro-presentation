@@ -3,6 +3,6 @@ layout: center
 class: section-divider
 ---
 
-# 7. DEMO
+# 8. DEMO
 
 ### Live Demonstration

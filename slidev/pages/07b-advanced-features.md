@@ -3,7 +3,7 @@ layout: center
 class: section-divider
 ---
 
-# 6b. Advanced Features
+# 7b. Advanced Features
 
 ### Production Patterns & Optimizations
 

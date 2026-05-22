@@ -181,12 +181,13 @@ import SpeedControl from './SpeedControl.vue'
 
 type Scenario = 'hit-active' | 'hit-inactive' | 'miss-both'
 
-const { sleep } = useAnimationSpeed(1.0)
+const { sleep, watchRestart } = useAnimationSpeed(1.0)
 
 const currentStage = ref(0)
 const scenario = ref<Scenario | null>(null)
 const forceRetryOnError = ref(false)
 const cacheKey = ref('')
+const isRunning = ref(false)
 
 const displayHash = computed(() => truncateHashUtil(cacheKey.value, 8))
 
@@ -218,6 +219,7 @@ function truncateHash(hash: string, length: number): string {
 
 async function runAnimation(type: Scenario) {
   // Reset
+  isRunning.value = true
   currentStage.value = 0
   scenario.value = type
 
@@ -263,7 +265,21 @@ async function runAnimation(type: Scenario) {
     await sleep(500)
     currentStage.value = 8
   }
+
+  isRunning.value = false
 }
+
+// Watch for speed changes and restart animation
+watchRestart(isRunning, () => {
+  if (scenario.value) {
+    const currentScenario = scenario.value
+    currentStage.value = 0
+
+    setTimeout(() => {
+      runAnimation(currentScenario)
+    }, 100)
+  }
+})
 </script>
 
 <style scoped>

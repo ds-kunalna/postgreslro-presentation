@@ -154,7 +154,7 @@ import { ageGradient } from '../utils/animations'
 import { useAnimationSpeed } from '../utils/useAnimationSpeed'
 import SpeedControl from './SpeedControl.vue'
 
-const { speed } = useAnimationSpeed()
+const { speed, watchRestart } = useAnimationSpeed()
 
 interface WorkItem {
   id: string
@@ -359,6 +359,17 @@ async function deleteTier3Items() {
 
 // Initialize on mount
 initializeSampleData()
+
+// Watch for speed changes and restart animation
+watchRestart(isRunning, () => {
+  activeTier.value = 0
+  showSummary.value = false
+  initializeSampleData()
+
+  setTimeout(() => {
+    runGC()
+  }, 100)
+})
 </script>
 
 <style scoped>

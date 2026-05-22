@@ -147,7 +147,7 @@ import { bezierPath, statusColors } from '../utils/animations'
 import { useAnimationSpeed } from '../utils/useAnimationSpeed'
 import SpeedControl from './SpeedControl.vue'
 
-const { speed } = useAnimationSpeed()
+const { speed, watchRestart } = useAnimationSpeed()
 
 const svgWidth = 1400
 const svgHeight = 400
@@ -450,6 +450,23 @@ function spawnConfetti() {
     color: colors[Math.floor(Math.random() * colors.length)],
   }))
 }
+
+// Watch for speed changes and restart animation
+watchRestart(isPlaying, () => {
+  // Reset and restart the animation
+  isPlaying.value = false
+  isPaused.value = false
+  currentStage.value = 0
+  showHeartbeat.value = false
+  showConfetti.value = false
+  packet.value.visible = false
+  resultPacket.value.visible = false
+
+  // Restart after a brief delay
+  setTimeout(() => {
+    startFlow()
+  }, 100)
+})
 </script>
 
 <style scoped>

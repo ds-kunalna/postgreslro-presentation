@@ -11,8 +11,6 @@ title: Postgres LRO - Long Running Operations Framework
 info: |
   ## Postgres LRO
   Production-Grade Long-Running Operations Framework
-  
-  A comprehensive guide to architecture, features, and evolution
 duration: 35min
 # Enable navigation controls
 drawings:
@@ -32,7 +30,11 @@ src: ./pages/01-agenda.md
 ---
 
 ---
-src: ./pages/03-team-responsibilities.md
+src: ./pages/02-team-responsibilities.md
+---
+
+---
+src: ./pages/03-the-problem.md
 ---
 
 ---

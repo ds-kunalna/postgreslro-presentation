@@ -45,7 +45,7 @@ import { ref } from 'vue'
 import { useAnimationSpeed } from '../utils/useAnimationSpeed'
 import SpeedControl from './SpeedControl.vue'
 
-const { speed } = useAnimationSpeed()
+const { speed, watchRestart } = useAnimationSpeed()
 
 type State = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'FAILED'
 
@@ -70,6 +70,15 @@ const playTransition = () => {
     isPlaying.value = false
   }, 3000 / speed.value)
 }
+
+// Watch for speed changes and restart animation
+watchRestart(isPlaying, () => {
+  currentState.value = 'PENDING'
+
+  setTimeout(() => {
+    playTransition()
+  }, 100)
+})
 </script>
 
 <style scoped>

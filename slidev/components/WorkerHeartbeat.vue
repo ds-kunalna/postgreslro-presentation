@@ -226,7 +226,7 @@ import { ref, computed, onUnmounted } from 'vue'
 import { useAnimationSpeed } from '../utils/useAnimationSpeed'
 import SpeedControl from './SpeedControl.vue'
 
-const { speed } = useAnimationSpeed()
+const { speed, watchRestart } = useAnimationSpeed()
 
 // Configuration
 const CLAIM_RENEWAL_INTERVAL = 5 // seconds
@@ -445,6 +445,15 @@ function reset() {
 // Cleanup
 onUnmounted(() => {
   stopProcessing()
+})
+
+// Watch for speed changes and restart animation
+watchRestart(isProcessing, () => {
+  reset()
+
+  setTimeout(() => {
+    startProcessing()
+  }, 100)
 })
 </script>
 

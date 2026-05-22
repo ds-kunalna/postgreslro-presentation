@@ -156,7 +156,7 @@ import { ref } from 'vue'
 import { useAnimationSpeed } from '../utils/useAnimationSpeed'
 import SpeedControl from './SpeedControl.vue'
 
-const { sleep } = useAnimationSpeed()
+const { sleep, watchRestart } = useAnimationSpeed()
 
 type State = 'queued' | 'running' | 'done' | 'failed' | 'expired' | 'canceled' | 'deleted'
 type ScenarioId = 'worker-crash' | 'max-retries' | 'user-cancel' | 'lifetime-exceeded' | 'soft-delete'
@@ -213,9 +213,11 @@ const activeScenario = ref<ScenarioId | null>(null)
 const activePath = ref<string | null>(null)
 const claimCount = ref(0)
 const statusBadge = ref<StatusBadge | null>(null)
+const isRunning = ref(false)
 
 async function runScenario(id: ScenarioId) {
   activeScenario.value = id
+  isRunning.value = true
   currentState.value = 'queued'
   claimCount.value = 0
   statusBadge.value = null
@@ -240,6 +242,8 @@ async function runScenario(id: ScenarioId) {
       await softDeleteScenario()
       break
   }
+
+  isRunning.value = false
 }
 
 async function workerCrashScenario() {
@@ -351,6 +355,21 @@ async function softDeleteScenario() {
     note: 'Soft-deleted, GC in 24h'
   }
 }
+
+// Watch for speed changes and restart animation
+watchRestart(isRunning, () => {
+  if (activeScenario.value) {
+    const scenario = activeScenario.value
+    currentState.value = 'queued'
+    claimCount.value = 0
+    statusBadge.value = null
+    activePath.value = null
+
+    setTimeout(() => {
+      runScenario(scenario)
+    }, 100)
+  }
+})
 </script>
 
 <style scoped>

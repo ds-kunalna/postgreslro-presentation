@@ -210,7 +210,7 @@ import { ref, computed, onUnmounted } from 'vue'
 import { useAnimationSpeed } from '../utils/useAnimationSpeed'
 import SpeedControl from './SpeedControl.vue'
 
-const { speed } = useAnimationSpeed()
+const { speed, watchRestart } = useAnimationSpeed()
 
 // Timer configuration (in seconds)
 const CLAIM_DURATION = 7
@@ -369,6 +369,19 @@ function crashWorker() {
 onUnmounted(() => {
   if (countdownInterval) clearInterval(countdownInterval)
   if (heartbeatCooldown) clearTimeout(heartbeatCooldown)
+})
+
+// Watch for speed changes and restart animation
+watchRestart(isRunning, () => {
+  stopCountdown()
+  workerCrashed.value = false
+  heartbeatCount.value = 0
+  claimTimeRemaining.value = CLAIM_DURATION
+  operationTimeRemaining.value = DEMO_OPERATION_LIFETIME
+
+  setTimeout(() => {
+    startCountdown()
+  }, 100)
 })
 </script>
 
