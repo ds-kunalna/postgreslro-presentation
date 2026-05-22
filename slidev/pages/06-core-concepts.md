@@ -31,7 +31,7 @@ Internal representation in PostgreSQL with **two-table pattern**:
 
 ### 📥 Active Table
 
-**Hot table** for queued/running items
+For queued/running items
 
 - Small, fast
 - Optimized for claims
@@ -43,7 +43,7 @@ Internal representation in PostgreSQL with **two-table pattern**:
 
 ### 📦 Inactive Table
 
-**Archive** for completed/failed items
+For completed/failed items
 
 - Large, historical
 - Optimized for queries
@@ -91,18 +91,6 @@ Autonomous processes that execute tasks:
 - Release on success or error
 
 </div>
-
----
-
-## Queue Processing Animation
-
-<QueueVisualization />
-
----
-
-## Worker Claiming Race
-
-<WorkerRace />
 
 ---
 

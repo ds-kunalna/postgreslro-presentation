@@ -38,11 +38,11 @@ src: ./pages/03-the-problem.md
 ---
 
 ---
-src: ./pages/04-foundation.md
+src: ./pages/04-introduction.md
 ---
 
 ---
-src: ./pages/05-introduction.md
+src: ./pages/05-foundation.md
 ---
 
 ---

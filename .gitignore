@@ -1,6 +1,14 @@
 # Claude Code
 .claude/
 
+# AI Toolkit - ignore all except config at root level
+.ai-toolkit/*
+!.ai-toolkit/.gitignore
+!.ai-toolkit/config.yaml
+
+# AI Toolkit - ignore all subdirectory instances
+**/.ai-toolkit/
+
 # Dependencies
 node_modules/
 .pnp
@@ -44,3 +52,4 @@ pnpm-debug.log*
 .remote-assets
 .vite-inspect
 components.d.ts
+*.pid

@@ -23,49 +23,6 @@ class: section-divider
 
 ---
 
-## Status Tracking: 7-State Lifecycle
-
-<StateTransition />
-
-<div class="mt-8">
-
-**Available States:**
-- **PENDING** → Initial state (queued)
-- **IN_PROGRESS** → Worker processing (running)
-- **COMPLETED** → Success ✓
-- **FAILED** → Error ✗
-- **CANCELED** → Explicit cancellation
-- **EXPIRED** → Timeout ⏱
-- **DELETED** → Soft delete
-
-</div>
-
-<div class="mt-6 p-4 bg-blue-50 rounded-lg text-sm">
-
-**🔄 Automatic Transitions:** PENDING → IN_PROGRESS (worker claims) → COMPLETED/FAILED (task completes)
-
-**⏰ Timeout Transitions:** If worker crashes, claim expires → IN_PROGRESS → EXPIRED
-
-</div>
-
----
-
-## Worker Versioning
-
-**Business Value:** Safe deployment of new model versions without breaking existing operations
-
-### Version Selection Strategies:
-
-| Strategy | Use Case | Example |
-|----------|----------|---------|
-| `MOST_RECENT` | Default behavior | Use latest available |
-| `AT_LEAST` | Require minimum version | v2.0.0+, accepts v2.1.5 |
-| `AT_LEAST_EXACT_MAJOR` | Breaking changes isolation | v1.x only, blocks v2.x |
-| `AT_LEAST_EXACT_MINOR` | Minor version constraint | v1.2.x only |
-| `EXACT` | Testing/reproducibility | Only v1.2.3 |
-
----
-
 ## Graceful Shutdown
 
 **Business Value:** Zero-downtime deployments, no lost work during updates
@@ -119,13 +76,3 @@ class: section-divider
 4. If not found: Create new operation
 
 **Example:** Multiple users request same CT scan analysis → only computed once
-
----
-
-## Remote Dev Support
-
-**Business Value:** Multiple developers can safely use shared dev database
-
-<<< @/snippets/remote-dev-diagram.txt
-
-<<< @/snippets/remote-dev-env.sh bash
