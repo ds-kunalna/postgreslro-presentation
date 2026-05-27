@@ -37,14 +37,7 @@ class: section-divider
 
 **Business Value:** Automatic recovery from transient failures
 
-### Multi-Level Error Handling:
-
-- **Task errors:** Converted to gRPC status, operation marked FAILED
-- **Worker crashes:** Claim expires, item automatically reclaimed
-- **Retry tracking:** `claimed_count` increments on each attempt
-- **Exhaustion limit:** After MAX_CLAIM_RETRIES (default: 3), marked EXHAUSTED
-
-<<< @/snippets/error-retry.txt
+<ErrorPaths />
 
 ---
 
@@ -66,13 +59,4 @@ class: section-divider
 
 **Business Value:** Avoid redundant computation, reduce costs (especially GPU operations)
 
-### How It Works:
-
-1. Client specifies `CacheKey` in compute options (e.g., hash of input params)
-2. System checks active + inactive tables for matching cache key
-3. If found:
-   - **Status = DONE:** Return existing operation ID
-   - **Status = FAILED:** Depends on `ForceRetryOnError` flag
-4. If not found: Create new operation
-
-**Example:** Multiple users request same CT scan analysis → only computed once
+<CacheFlow />

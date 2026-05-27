@@ -70,24 +70,11 @@
       </transition-group>
     </div>
 
-    <!-- Final Message -->
-    <transition name="fade">
-      <div v-if="showConclusion" class="conclusion" v-click>
-        <div class="conclusion-box">
-          <div class="conclusion-text">
-            This explosive growth and evolution drove the need for a robust, scalable framework
-          </div>
-          <div class="conclusion-cta">
-            → postgres-lro was born 🚀
-          </div>
-        </div>
-      </div>
-    </transition>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 
 interface Service {
   date: string
@@ -189,10 +176,6 @@ const years: Year[] = [
     ]
   }
 ]
-
-const showConclusion = computed(() => {
-  return expandedYear.value === 2026
-})
 
 function toggleYear(year: number) {
   if (expandedYear.value === year) {
@@ -373,33 +356,6 @@ function formatDate(dateStr: string) {
   border-top: 1px solid #f0f0f0;
 }
 
-.conclusion {
-  margin-top: 1rem;
-}
-
-.conclusion-box {
-  text-align: center;
-}
-
-.conclusion-text {
-  font-size: 0.7rem;
-  color: #666;
-  margin-bottom: 0.5rem;
-  font-style: italic;
-}
-
-.conclusion-cta {
-  display: inline-block;
-  padding: 0.5rem 1rem;
-  background: linear-gradient(135deg, #0066FF 0%, #764ba2 100%);
-  color: white;
-  border-radius: 6px;
-  font-weight: bold;
-  font-size: 0.75rem;
-  box-shadow: 0 2px 10px rgba(0, 102, 255, 0.3);
-  animation: pulse 2s ease-in-out infinite;
-}
-
 /* Animations */
 .slide-fade-enter-active,
 .slide-fade-leave-active {
@@ -433,14 +389,5 @@ function formatDate(dateStr: string) {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
-}
-
-@keyframes pulse {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.05);
-  }
 }
 </style>
