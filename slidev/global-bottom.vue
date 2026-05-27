@@ -1,4 +1,9 @@
 <template>
+  <!-- Logo in bottom left -->
+  <div class="logo-container">
+    <img src="/images/dentsply-logo.png" alt="Dentsply Sirona" class="logo" />
+  </div>
+
   <!-- Navigation Buttons -->
   <div class="nav-buttons">
     <!-- Previous Slide Button (skip all clicks) -->
@@ -52,11 +57,6 @@
 
   <!-- Sections Menu -->
   <SectionsMenu />
-
-  <!-- Keyboard Hints -->
-  <div class="keyboard-hints">
-    <kbd>⏮</kbd> Prev Slide • <kbd>←</kbd> Prev Item • <kbd>→</kbd> Next Item • <kbd>⏭</kbd> Next Slide
-  </div>
 </template>
 
 <script setup lang="ts">
@@ -151,26 +151,17 @@ const goToNextSlide = () => {
   background: #f5f5f5;
 }
 
-.keyboard-hints {
+.logo-container {
   position: fixed;
   bottom: 20px;
   left: 20px;
-  font-size: 0.7em;
-  color: rgba(0, 0, 0, 0.4);
-  z-index: 1;
-  background: rgba(255, 255, 255, 0.9);
-  padding: 8px 12px;
-  border-radius: 6px;
+  z-index: 999;
   pointer-events: none;
-  font-family: 'Helvetica Neue', Arial, sans-serif;
 }
 
-.keyboard-hints kbd {
-  background: #f5f5f5;
-  border: 1px solid #ccc;
-  border-radius: 3px;
-  padding: 2px 6px;
-  font-size: 0.9em;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+.logo {
+  height: 40px;
+  width: auto;
+  opacity: 0.9;
 }
 </style>
