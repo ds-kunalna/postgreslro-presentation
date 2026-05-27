@@ -70,13 +70,19 @@
       </g>
 
       <!-- Service Node 3: Queue (workitems_active) -->
-      <g :transform="`translate(${nodes.queue.x}, ${nodes.queue.y})`">
+      <g :transform="`translate(${nodes.queue.x}, ${nodes.queue.y})`" :style="{ opacity: currentStage >= 10 ? 0.3 : 1 }">
         <rect x="-60" y="-50" width="120" height="100" rx="10" :fill="getNodeColor('queue')" class="service-node" />
         <text y="-65" class="node-label">Queue</text>
-        <text y="-50" class="node-sublabel" v-if="currentStage < 10">(workitems_active)</text>
-        <text y="-50" class="node-sublabel" v-if="currentStage >= 10">(workitems_inactive)</text>
+        <text y="-35" class="node-sublabel">(workitems_active)</text>
         <text y="10" class="node-icon">📋</text>
         <text v-if="currentStage === 3" y="35" class="status-badge">status: queued</text>
+      </g>
+
+      <!-- Service Node 3b: Queue (workitems_inactive) - always visible, greyed out until stage 10 -->
+      <g :transform="`translate(${nodes.queueInactive.x}, ${nodes.queueInactive.y})`" :style="{ opacity: currentStage >= 10 ? 1 : 0.3 }">
+        <rect x="-60" y="-50" width="120" height="100" rx="10" :fill="getNodeColor('queueInactive')" class="service-node" />
+        <text y="-35" class="node-sublabel">(workitems_inactive)</text>
+        <text y="10" class="node-icon">✅</text>
         <text v-if="currentStage >= 10" y="35" class="status-badge-done">status: done</text>
       </g>
 
@@ -196,6 +202,7 @@ const nodes = {
   client: { x: 100, y: 200 },
   lroService: { x: 300, y: 200 },
   queue: { x: 550, y: 200 },
+  queueInactive: { x: 550, y: 320 },  // Below the active queue
   worker: { x: 800, y: 200 },
   external: { x: 1050, y: 120 },
   compute: { x: 1250, y: 200 },
@@ -274,6 +281,7 @@ function getNodeColor(nodeId: string): string {
     client: '#94a3b8',
     lroService: '#3b82f6',
     queue: '#fbbf24',
+    queueInactive: '#22c55e',  // Green for completed/inactive queue
     worker: '#8b5cf6',
     external: '#06b6d4',
     compute: '#10b981',
@@ -327,7 +335,7 @@ function getProtoMessage(nodeId: string): string {
 → Moves to workitems_inactive
 → Sets status: DONE`
     }
-    if (nodeId === 'queue') {
+    if (nodeId === 'queueInactive') {
       return `WorkItem moved:
 workitems_active → workitems_inactive
 status: DONE`
