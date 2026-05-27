@@ -40,33 +40,9 @@ class: section-divider
 
 ---
 
-## The 3-Step Workflow
-
-### Step 1: Write Config
+## Write Config
 
 <<< @/snippets/dsflow-config.yaml yaml
-
----
-
-## The 3-Step Workflow
-
-### Step 2: Generate
-
-<<< @/snippets/dsflow-bootstrap.sh bash
-
-<div v-click>
-
-📦 **Result:** 21 files generated
-
-</div>
-
----
-
-## The 3-Step Workflow
-
-### Step 3: Deploy
-
-<<< @/snippets/dsflow-deploy.sh bash
 
 ---
 
@@ -114,112 +90,17 @@ class: section-divider
 
 ---
 
-## Real Example: CBCT Anatomy Segmentation
+## DEMO
 
-### 📋 Challenge
-
-- GPU-intensive computation (4-16 GB memory)
-- Multi-region deployment (d2, s2, r1, r2)
-- Integration with blob storage + DICOM service
-- Request caching for expensive operations
-- Need production-ready service quickly
+### Live DSFlow Walkthrough
 
 ---
 
-## Real Example: CBCT Anatomy Segmentation
+## Learn More
 
-<div class="grid grid-cols-2 gap-8">
+### 📚 Repository
 
-<div>
-
-### ❌ Without DSFlow
-
-- 2-3 days: Copy templates from existing service
-- 4-6 hours: Update all configs, package names
-- 2-3 hours: Fix copy-paste errors
-- 2-4 hours: Write Kubernetes manifests
-- 2-3 hours: Set up Terraform
-- 1-2 hours: Write integration tests
-
-**⏱ Total: 2-3 days**
-
-</div>
-
-<div>
-
-### ✅ With DSFlow
-
-<<< @/snippets/dsflow-example-no-dsflow.sh bash
-
-**⏱ Total: ~2 hours**
-
-</div>
-
-</div>
-
----
-
-## Real Example: CBCT Anatomy Segmentation
-
-### 📊 Results
-
-<div class="grid grid-cols-4 gap-6 mt-8">
-
-<div class="text-center">
-  <div class="text-5xl font-bold text-blue-600">15x</div>
-  <div class="text-gray-600 mt-2">Faster Setup</div>
-</div>
-
-<div class="text-center">
-  <div class="text-5xl font-bold text-blue-600">4</div>
-  <div class="text-gray-600 mt-2">Regions Deployed</div>
-</div>
-
-<div class="text-center">
-  <div class="text-5xl font-bold text-blue-600">Zero</div>
-  <div class="text-gray-600 mt-2">Config Errors</div>
-</div>
-
-<div class="text-center">
-  <div class="text-5xl font-bold text-blue-600">100%</div>
-  <div class="text-gray-600 mt-2">Test Coverage</div>
-</div>
-
-</div>
-
----
-
-## Getting Started with DSFlow
-
-<div class="grid grid-cols-2 gap-8">
-
-<div>
-
-### Installation
-
-<<< @/snippets/dsflow-install.sh bash
-
-</div>
-
-<div>
-
-### Quick Start
-
-<<< @/snippets/dsflow-quickstart.sh bash
-
-</div>
-
-</div>
-
----
-
-## Getting Started with DSFlow
-
-### 📚 Resources
-
-- 📖 **DSFlow README:** Full config reference and examples
-- 🎯 **postgres-lro Docs:** Framework features and patterns
-- 💬 **MLE Team:** Support and questions
+**<https://bitbucket.dentsplysirona.com/projects/POC/repos/ml-service-enablement-poc/browse/dscore-dsflow>**
 
 <div class="mt-8 p-4 bg-yellow-50 border-l-4 border-yellow-500">
 
