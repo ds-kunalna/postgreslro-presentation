@@ -12,17 +12,6 @@ class: section-divider
 ## Multi-Service Orchestration
 
 <OrchestrationFlow />
-
-**Real Production Flow**: parl-detection + parl-detection-worker
-
-**Key Stages**:
-1. Client → parl-detection (LRO Service)
-2. Enqueue → **ASYNC boundary** (operation ID returned immediately)
-3. Worker claims → starts heartbeat
-4. Fetch metadata (dcm-storage) → blob URL (blob-storage)
-5. Compute (parl-detection-compute ML Service)
-6. Release → workitems_inactive (status=done)
-
 ---
 
 

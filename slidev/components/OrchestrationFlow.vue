@@ -1,24 +1,42 @@
 <template>
   <div class="orchestration-flow">
-    <!-- Control Panel -->
-    <div class="controls">
-      <button
-        @click="startFlow"
-        :disabled="isPlaying"
-        class="btn-primary"
-      >
-        {{ isPlaying ? 'Running...' : 'Start Request' }}
-      </button>
+    <!-- Control Panel with Progress -->
+    <div class="controls-container">
+      <div class="controls">
+        <button
+          @click="previousStep"
+          :disabled="currentStage <= 0"
+          class="btn-nav"
+        >
+          ← Previous
+        </button>
 
-      <SpeedControl id="orch-speed" />
+        <button
+          @click="resetFlow"
+          class="btn-secondary"
+        >
+          Reset
+        </button>
 
-      <button
-        v-if="isPlaying"
-        @click="isPaused = !isPaused"
-        class="btn-secondary"
-      >
-        {{ isPaused ? 'Resume' : 'Pause' }}
-      </button>
+        <button
+          @click="nextStep"
+          :disabled="currentStage >= 11"
+          class="btn-nav"
+        >
+          Next →
+        </button>
+      </div>
+
+      <div class="progress-container">
+        <div class="progress-bar">
+          <div class="progress-fill" :style="{ width: `${(currentStage / 11) * 100}%` }"></div>
+        </div>
+        <div class="progress-label">Step {{ currentStage }} / 11</div>
+      </div>
+
+      <div class="stage-description">
+        <div class="stage-text">{{ stageDescriptions[currentStage] }}</div>
+      </div>
     </div>
 
     <!-- Service Nodes -->
@@ -37,11 +55,10 @@
         </g>
       </g>
 
-      <!-- Service Node 2: parl-detection (LRO Service) -->
+      <!-- Service Node 2: LRO service -->
       <g :transform="`translate(${nodes.lroService.x}, ${nodes.lroService.y})`">
         <rect x="-50" y="-50" width="100" height="100" rx="10" :fill="getNodeColor('lroService')" class="service-node" />
-        <text y="-65" class="node-label">parl-detection</text>
-        <text y="-50" class="node-sublabel">(LRO Service)</text>
+        <text y="-65" class="node-label">LRO service</text>
         <text y="10" class="node-icon">🔧</text>
       </g>
 
@@ -63,11 +80,10 @@
         <text v-if="currentStage >= 10" y="35" class="status-badge-done">status: done</text>
       </g>
 
-      <!-- Service Node 4: parl-detection-worker -->
+      <!-- Service Node 4: Worker service -->
       <g :transform="`translate(${nodes.worker.x}, ${nodes.worker.y})`">
         <rect x="-50" y="-50" width="100" height="100" rx="10" :fill="getNodeColor('worker')" class="service-node" />
-        <text y="-65" class="node-label">parl-detection-worker</text>
-        <text y="-50" class="node-sublabel">(Worker)</text>
+        <text y="-65" class="node-label">Worker service</text>
         <text y="10" class="node-icon">⚙️</text>
 
         <!-- Heartbeat indicator -->
@@ -86,11 +102,10 @@
         <text y="40" class="node-icon-small">🗄️</text>
       </g>
 
-      <!-- Service Node 6: parl-detection-compute (ML Service) -->
+      <!-- Service Node 6: Compute container -->
       <g :transform="`translate(${nodes.compute.x}, ${nodes.compute.y})`">
         <rect x="-50" y="-50" width="100" height="100" rx="10" :fill="getNodeColor('compute')" class="service-node" />
-        <text y="-65" class="node-label">parl-detection-compute</text>
-        <text y="-50" class="node-sublabel">(ML Service)</text>
+        <text y="-65" class="node-label">Compute container</text>
         <text y="10" class="node-icon">🧠</text>
         <text v-if="currentStage === 7" y="35" class="computing-label">Computing...</text>
       </g>
@@ -161,33 +176,16 @@
       </g>
     </svg>
 
-    <!-- Stage Description -->
-    <div class="stage-description">
-      <div class="stage-number">Stage {{ currentStage }} / 11</div>
-      <div class="stage-text">{{ stageDescriptions[currentStage] }}</div>
-
-      <!-- Proto message viewer on hover -->
-      <div v-if="hoveredNode" class="proto-viewer">
-        <div class="proto-header">{{ hoveredNode }}</div>
-        <pre class="proto-content">{{ getProtoMessage(hoveredNode) }}</pre>
-      </div>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { bezierPath, statusColors } from '../utils/animations'
-import { useAnimationSpeed } from '../utils/useAnimationSpeed'
-import SpeedControl from './SpeedControl.vue'
-
-const { speed, watchRestart } = useAnimationSpeed()
 
 const svgWidth = 1400
 const svgHeight = 400
 
-const isPlaying = ref(false)
-const isPaused = ref(false)
 const currentStage = ref(0)
 const showHeartbeat = ref(false)
 const showConfetti = ref(false)
@@ -233,16 +231,16 @@ const confettiParticles = ref<Array<{ x: number; y: number; r: number; color: st
 // Stage descriptions matching the flow
 const stageDescriptions: Record<number, string> = {
   0: 'Ready to start. Click "Start Request" to begin the orchestration flow.',
-  1: 'Client sends ComputeRequest(cbctVolumeId, toothRecognition) to parl-detection service',
-  2: 'parl-detection enqueues work item and returns operation_id immediately (ASYNC boundary)',
+  1: 'Client sends ComputeRequest to the LRO service',
+  2: 'LRO enqueues work item and returns operation_id immediately',
   3: 'Work item enters queue (workitems_active table) with status=queued',
-  4: 'parl-detection-worker claims work item with FOR UPDATE SKIP LOCKED',
+  4: 'Worker claims work item',
   5: 'Worker starts claim renewal goroutine (heartbeat every 5s)',
   6: 'Worker fetches CBCT metadata from dcm-storage, then blob URL from blob-storage',
-  7: 'Worker calls parl-detection-compute.Compute() with signed URL (ML processing)',
+  7: 'Worker calls Compute() with signed URL',
   8: 'Compute succeeds! Result flows back to worker',
-  9: 'Worker sends ReleaseWorkItemOnSuccess request to LRO service',
-  10: 'LRO service processes release: moves work item to workitems_inactive with status=DONE',
+  9: 'Worker sends ReleaseWorkItemOnSuccess request to LRO',
+  10: 'LRO processes release: moves work item to workitems_inactive with status=DONE',
   11: 'WaitOperation() returns Operation{Done=true, Result} to client - Success!',
 }
 
@@ -394,154 +392,119 @@ GetBlobURL(accountID, blobID)
   return messages[nodeId] || ''
 }
 
-// Animation sequencer
-async function startFlow() {
-  if (isPlaying.value) return
-
-  isPlaying.value = true
-  currentStage.value = 0
+// Update visual state based on current stage
+function updateVisualState(stage: number) {
+  // Reset some states
   showHeartbeat.value = false
   showConfetti.value = false
-  packet.value.visible = false
-  resultPacket.value.visible = false
 
-  // Helper to wait with pause support
-  const wait = (ms: number) => {
-    return new Promise<void>((resolve) => {
-      const startTime = Date.now()
-      const checkPause = () => {
-        if (!isPaused.value) {
-          const elapsed = Date.now() - startTime
-          if (elapsed >= ms / speed.value) {
-            resolve()
-          } else {
-            setTimeout(checkPause, 50)
-          }
-        } else {
-          setTimeout(checkPause, 100)
-        }
+  switch (stage) {
+    case 0:
+      // Initial state
+      packet.value.visible = false
+      resultPacket.value.visible = false
+      break
+
+    case 1:
+      // Client sends request to LRO
+      packet.value = {
+        visible: true,
+        x: nodes.client.x,
+        y: nodes.client.y,
+        color: statusColors.queued,
+        icon: '📦',
+        locked: false,
       }
-      checkPause()
-    })
+      resultPacket.value.visible = false
+      break
+
+    case 2:
+      // Packet at LRO service
+      packet.value.x = nodes.lroService.x
+      packet.value.y = nodes.lroService.y
+      break
+
+    case 3:
+      // Packet in queue
+      packet.value.x = nodes.queue.x
+      packet.value.y = nodes.queue.y
+      packet.value.color = statusColors.queued
+      break
+
+    case 4:
+      // Worker claims packet
+      packet.value.x = nodes.worker.x
+      packet.value.y = nodes.worker.y
+      packet.value.locked = true
+      packet.value.color = statusColors.running
+      break
+
+    case 5:
+      // Heartbeat starts
+      showHeartbeat.value = true
+      break
+
+    case 6:
+      // Worker fetches from external services
+      packet.value.x = nodes.external.x
+      packet.value.y = nodes.external.y
+      break
+
+    case 7:
+      // Compute processing
+      packet.value.x = nodes.compute.x
+      packet.value.y = nodes.compute.y
+      break
+
+    case 8:
+      // Result returns to worker
+      packet.value.visible = false
+      resultPacket.value.visible = true
+      resultPacket.value.x = nodes.worker.x
+      resultPacket.value.y = nodes.worker.y
+      break
+
+    case 9:
+      // Worker sends release to LRO
+      showHeartbeat.value = false
+      resultPacket.value.x = nodes.lroService.x
+      resultPacket.value.y = nodes.lroService.y
+      break
+
+    case 10:
+      // LRO processes release
+      resultPacket.value.visible = false
+      break
+
+    case 11:
+      // Result returns to client - success!
+      resultPacket.value.visible = true
+      resultPacket.value.x = nodes.client.x
+      resultPacket.value.y = nodes.client.y
+      showConfetti.value = true
+      spawnConfetti()
+      break
   }
-
-  // Stage 1: Client emits request packet (1s travel)
-  currentStage.value = 1
-  packet.value = {
-    visible: true,
-    x: nodes.client.x,
-    y: nodes.client.y,
-    color: statusColors.queued,
-    icon: '📦',
-    locked: false,
-  }
-  await animatePacket(nodes.client.x, nodes.client.y, nodes.lroService.x, nodes.lroService.y, 1000 / speed.value)
-
-  // Stage 2: LRO enqueues, returns operation ID (0.5s)
-  currentStage.value = 2
-  await wait(500)
-
-  // Stage 3: Packet enters queue (1s)
-  currentStage.value = 3
-  await animatePacket(nodes.lroService.x, nodes.lroService.y, nodes.queue.x, nodes.queue.y, 1000 / speed.value)
-  packet.value.color = statusColors.queued
-  await wait(500)
-
-  // Stage 4: Worker claims packet (1.5s)
-  currentStage.value = 4
-  packet.value.locked = true
-  await animatePacket(nodes.queue.x, nodes.queue.y, nodes.worker.x, nodes.worker.y, 1500 / speed.value)
-  packet.value.color = statusColors.running
-
-  // Stage 5: Heartbeat starts (0.5s)
-  currentStage.value = 5
-  showHeartbeat.value = true
-  await wait(500)
-
-  // Stage 6: Parallel fetch (2s)
-  currentStage.value = 6
-  await animatePacket(nodes.worker.x, nodes.worker.y, nodes.external.x, nodes.external.y, 1000 / speed.value)
-  await wait(500)
-  await animatePacket(nodes.external.x, nodes.external.y, nodes.worker.x, nodes.worker.y, 500 / speed.value)
-
-  // Stage 7: Compute (3s)
-  currentStage.value = 7
-  await animatePacket(nodes.worker.x, nodes.worker.y, nodes.compute.x, nodes.compute.y, 1000 / speed.value)
-  await wait(2000)
-
-  // Stage 8: Success, result flows back to worker (1s)
-  currentStage.value = 8
-  resultPacket.value.visible = true
-  resultPacket.value.x = nodes.compute.x
-  resultPacket.value.y = nodes.compute.y
-  packet.value.visible = false
-  await animatePacket(nodes.compute.x, nodes.compute.y, nodes.worker.x, nodes.worker.y, 1000 / speed.value, true)
-  await wait(500)
-
-  // Stage 9: Worker sends release request to LRO (1s)
-  currentStage.value = 9
-  showHeartbeat.value = false
-  await animatePacket(nodes.worker.x, nodes.worker.y, nodes.lroService.x, nodes.lroService.y, 1000 / speed.value, true)
-  await wait(500)
-
-  // Stage 10: LRO processes release, moves to workitems_inactive (1s)
-  currentStage.value = 10
-  resultPacket.value.visible = false
-  await wait(1000)
-
-  // Stage 11: WaitOperation returns, result flows back to client (1.5s)
-  currentStage.value = 11
-  resultPacket.value.visible = true
-  resultPacket.value.x = nodes.lroService.x
-  resultPacket.value.y = nodes.lroService.y
-  await animatePacket(nodes.lroService.x, nodes.lroService.y, nodes.client.x, nodes.client.y, 1000 / speed.value, true)
-  await wait(500)
-
-  // Confetti at client (1s)
-  resultPacket.value.visible = false
-  showConfetti.value = true
-  spawnConfetti()
-  await wait(1000)
-
-  // Reset
-  await wait(500)
-  showConfetti.value = false
-  isPlaying.value = false
-  currentStage.value = 0
-  packet.value.visible = false
-  resultPacket.value.visible = false
 }
 
-// Animate packet movement along Bezier path
-async function animatePacket(x1: number, y1: number, x2: number, y2: number, duration: number, isResult = false) {
-  const steps = 60
-  const stepDuration = duration / steps
-
-  for (let i = 0; i <= steps; i++) {
-    if (isPaused.value) {
-      await new Promise<void>((resolve) => {
-        const checkPause = () => {
-          if (!isPaused.value) resolve()
-          else setTimeout(checkPause, 100)
-        }
-        checkPause()
-      })
-    }
-
-    const t = i / steps
-    const x = x1 + (x2 - x1) * t
-    const y = y1 + (y2 - y1) * t
-
-    if (isResult) {
-      resultPacket.value.x = x
-      resultPacket.value.y = y
-    } else {
-      packet.value.x = x
-      packet.value.y = y
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, stepDuration))
+// Navigation functions
+function nextStep() {
+  if (currentStage.value < 11) {
+    currentStage.value++
+    updateVisualState(currentStage.value)
   }
+}
+
+function previousStep() {
+  if (currentStage.value > 0) {
+    currentStage.value--
+    updateVisualState(currentStage.value)
+  }
+}
+
+function resetFlow() {
+  currentStage.value = 0
+  updateVisualState(0)
 }
 
 // Spawn confetti particles
@@ -554,78 +517,103 @@ function spawnConfetti() {
     color: colors[Math.floor(Math.random() * colors.length)],
   }))
 }
-
-// Watch for speed changes and restart animation
-watchRestart(isPlaying, () => {
-  // Reset and restart the animation
-  isPlaying.value = false
-  isPaused.value = false
-  currentStage.value = 0
-  showHeartbeat.value = false
-  showConfetti.value = false
-  packet.value.visible = false
-  resultPacket.value.visible = false
-
-  // Restart after a brief delay
-  setTimeout(() => {
-    startFlow()
-  }, 100)
-})
 </script>
 
 <style scoped>
 .orchestration-flow {
   width: 100%;
-  padding: 12px;
+  padding: 8px;
   background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-  border-radius: 16px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.controls-container {
+  background: white;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
 }
 
 .controls {
   display: flex;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
   align-items: center;
   justify-content: center;
 }
 
-.btn-primary {
+.btn-nav {
   background: linear-gradient(135deg, #0066FF 0%, #004BB5 100%);
   color: white;
-  padding: 12px 24px;
+  padding: 6px 16px;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s;
-  box-shadow: 0 4px 12px rgba(0, 102, 255, 0.3);
+  transition: all 0.2s;
+  box-shadow: 0 2px 6px rgba(0, 102, 255, 0.25);
+  min-width: 90px;
 }
 
-.btn-primary:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0, 102, 255, 0.4);
+.btn-nav:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(0, 102, 255, 0.35);
 }
 
-.btn-primary:disabled {
-  opacity: 0.6;
+.btn-nav:disabled {
+  opacity: 0.4;
   cursor: not-allowed;
+  background: #94a3b8;
+  box-shadow: none;
 }
 
 .btn-secondary {
   background: #fff;
   color: #0066FF;
-  padding: 12px 24px;
-  border: 2px solid #0066FF;
-  border-radius: 8px;
+  padding: 6px 16px;
+  border: 1.5px solid #0066FF;
+  border-radius: 6px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: all 0.2s;
+  min-width: 75px;
 }
 
 .btn-secondary:hover {
   background: #0066FF;
   color: white;
+}
+
+.progress-container {
+  margin-bottom: 8px;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0066FF 0%, #00BFFF 100%);
+  transition: width 0.3s ease;
+  box-shadow: 0 0 6px rgba(0, 102, 255, 0.4);
+}
+
+.progress-label {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 4px;
 }
 
 .flow-diagram {
@@ -768,51 +756,15 @@ watchRestart(isPlaying, () => {
 }
 
 .stage-description {
-  margin-top: 24px;
-  padding: 16px;
-  background: white;
-  border-radius: 12px;
-  border-left: 4px solid #0066FF;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-.stage-number {
-  font-size: 12px;
-  font-weight: 700;
-  color: #0066FF;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 8px;
+  padding: 8px 0 0 0;
+  border-top: 1px solid #e2e8f0;
 }
 
 .stage-text {
   font-size: 11px;
-  line-height: 1.6;
-  color: #334155;
-}
-
-.proto-viewer {
-  margin-top: 12px;
-  padding: 12px;
-  background: #f8fafc;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-}
-
-.proto-header {
-  font-size: 12px;
-  font-weight: 700;
-  color: #0066FF;
-  margin-bottom: 8px;
-}
-
-.proto-content {
-  font-size: 11px;
-  font-family: 'Monaco', 'Courier New', monospace;
+  line-height: 1.5;
   color: #475569;
-  margin: 0;
-  white-space: pre;
-  overflow-x: auto;
+  text-align: center;
 }
 
 .polling-indicator {
