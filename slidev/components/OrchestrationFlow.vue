@@ -28,6 +28,13 @@
         <circle r="40" :fill="getNodeColor('client')" class="service-node" />
         <text y="-50" class="node-label">Client</text>
         <text y="0" class="node-icon">👤</text>
+
+        <!-- Polling indicator during stages 4-10 -->
+        <g v-if="currentStage >= 4 && currentStage <= 10" class="polling-indicator">
+          <circle r="50" fill="none" stroke="#3b82f6" stroke-width="2"
+                  stroke-dasharray="5,5" class="polling-pulse" />
+          <text y="70" class="polling-label">WaitOperation()</text>
+        </g>
       </g>
 
       <!-- Service Node 2: parl-detection (LRO Service) -->
@@ -49,9 +56,11 @@
       <g :transform="`translate(${nodes.queue.x}, ${nodes.queue.y})`">
         <rect x="-60" y="-50" width="120" height="100" rx="10" :fill="getNodeColor('queue')" class="service-node" />
         <text y="-65" class="node-label">Queue</text>
-        <text y="-50" class="node-sublabel">(workitems_active)</text>
+        <text y="-50" class="node-sublabel" v-if="currentStage < 10">(workitems_active)</text>
+        <text y="-50" class="node-sublabel" v-if="currentStage >= 10">(workitems_inactive)</text>
         <text y="10" class="node-icon">📋</text>
         <text v-if="currentStage === 3" y="35" class="status-badge">status: queued</text>
+        <text v-if="currentStage >= 10" y="35" class="status-badge-done">status: done</text>
       </g>
 
       <!-- Service Node 4: parl-detection-worker -->
@@ -98,6 +107,31 @@
         opacity="0.3"
       />
 
+      <!-- Polling Arrow (Client → LRO during stages 4-10) -->
+      <g v-if="currentStage >= 4 && currentStage <= 10">
+        <defs>
+          <marker id="polling-arrowhead" markerWidth="10" markerHeight="10"
+                  refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#3b82f6" />
+          </marker>
+        </defs>
+        <path
+          :d="bezierPath(nodes.client.x + 40, nodes.client.y, nodes.lroService.x - 50, nodes.lroService.y, 0.3)"
+          stroke="#3b82f6"
+          stroke-width="2"
+          fill="none"
+          stroke-dasharray="8,8"
+          marker-end="url(#polling-arrowhead)"
+          class="polling-arrow"
+        />
+        <text
+          :x="(nodes.client.x + nodes.lroService.x) / 2"
+          :y="nodes.client.y - 20"
+          class="polling-arrow-label">
+          WaitOperation()
+        </text>
+      </g>
+
       <!-- Animated Data Packet -->
       <g v-if="packet.visible" :transform="`translate(${packet.x}, ${packet.y})`" class="data-packet">
         <circle r="15" :fill="packet.color" stroke="#fff" stroke-width="2" />
@@ -129,7 +163,7 @@
 
     <!-- Stage Description -->
     <div class="stage-description">
-      <div class="stage-number">Stage {{ currentStage }} / 9</div>
+      <div class="stage-number">Stage {{ currentStage }} / 11</div>
       <div class="stage-text">{{ stageDescriptions[currentStage] }}</div>
 
       <!-- Proto message viewer on hover -->
@@ -206,8 +240,10 @@ const stageDescriptions: Record<number, string> = {
   5: 'Worker starts claim renewal goroutine (heartbeat every 5s)',
   6: 'Worker fetches CBCT metadata from dcm-storage, then blob URL from blob-storage',
   7: 'Worker calls parl-detection-compute.Compute() with signed URL (ML processing)',
-  8: 'Success! Result flows back, work item moved to workitems_inactive (status=done)',
-  9: 'Client calls GetOperation() and receives Done=true with result',
+  8: 'Compute succeeds! Result flows back to worker',
+  9: 'Worker sends ReleaseWorkItemOnSuccess request to LRO service',
+  10: 'LRO service processes release: moves work item to workitems_inactive with status=DONE',
+  11: 'WaitOperation() returns Operation{Done=true, Result} to client - Success!',
 }
 
 // Bezier connection paths
@@ -255,7 +291,9 @@ function getNodeColor(nodeId: string): string {
     6: 'external',
     7: 'compute',
     8: 'worker',
-    9: 'client',
+    9: 'worker',
+    10: 'lroService',
+    11: 'client',
   }
 
   if (activeNodeByStage[currentStage.value] === nodeId) {
@@ -267,6 +305,54 @@ function getNodeColor(nodeId: string): string {
 
 // Get proto message for hovered node
 function getProtoMessage(nodeId: string): string {
+  // Stage 9: Worker sends release request
+  if (currentStage.value === 9) {
+    if (nodeId === 'worker') {
+      return `ReleaseWorkItemOnSuccessRequest {
+  item: "item_456"
+  result_data: {...}
+}
+
+→ Sends to LRO service`
+    }
+    if (nodeId === 'lroService') {
+      return `Receiving release request...`
+    }
+  }
+
+  // Stage 10: LRO processes release
+  if (currentStage.value === 10) {
+    if (nodeId === 'lroService') {
+      return `ReleaseWorkItemOnSuccess()
+→ repository.ReleaseWorkItem()
+→ repository.CommitRelease()
+→ Moves to workitems_inactive
+→ Sets status: DONE`
+    }
+    if (nodeId === 'queue') {
+      return `WorkItem moved:
+workitems_active → workitems_inactive
+status: DONE`
+    }
+  }
+
+  // Stage-specific message for client during polling (stages 4-10)
+  if (currentStage.value >= 4 && currentStage.value <= 10 && nodeId === 'client') {
+    return `WaitOperation(operation_id, timeout)
+→ Polling every 1s...
+→ Waiting for Done=true`
+  }
+
+  // Stage-specific message for client at stage 11
+  if (currentStage.value === 11 && nodeId === 'client') {
+    return `WaitOperation() returns:
+Operation {
+  name: "op_xyz789"
+  done: true
+  response: {...}
+}`
+  }
+
   const messages: Record<string, string> = {
     client: `ComputeRequest {
   cbct_volume_id: "vol_abc123"
@@ -383,18 +469,36 @@ async function startFlow() {
   await animatePacket(nodes.worker.x, nodes.worker.y, nodes.compute.x, nodes.compute.y, 1000 / speed.value)
   await wait(2000)
 
-  // Stage 8: Success, result flows back (2s)
+  // Stage 8: Success, result flows back to worker (1s)
   currentStage.value = 8
   resultPacket.value.visible = true
   resultPacket.value.x = nodes.compute.x
   resultPacket.value.y = nodes.compute.y
   packet.value.visible = false
   await animatePacket(nodes.compute.x, nodes.compute.y, nodes.worker.x, nodes.worker.y, 1000 / speed.value, true)
-  showHeartbeat.value = false
   await wait(500)
 
-  // Stage 9: Confetti + Done (1s)
+  // Stage 9: Worker sends release request to LRO (1s)
   currentStage.value = 9
+  showHeartbeat.value = false
+  await animatePacket(nodes.worker.x, nodes.worker.y, nodes.lroService.x, nodes.lroService.y, 1000 / speed.value, true)
+  await wait(500)
+
+  // Stage 10: LRO processes release, moves to workitems_inactive (1s)
+  currentStage.value = 10
+  resultPacket.value.visible = false
+  await wait(1000)
+
+  // Stage 11: WaitOperation returns, result flows back to client (1.5s)
+  currentStage.value = 11
+  resultPacket.value.visible = true
+  resultPacket.value.x = nodes.lroService.x
+  resultPacket.value.y = nodes.lroService.y
+  await animatePacket(nodes.lroService.x, nodes.lroService.y, nodes.client.x, nodes.client.y, 1000 / speed.value, true)
+  await wait(500)
+
+  // Confetti at client (1s)
+  resultPacket.value.visible = false
   showConfetti.value = true
   spawnConfetti()
   await wait(1000)
@@ -589,6 +693,13 @@ watchRestart(isPlaying, () => {
   text-anchor: middle;
 }
 
+.status-badge-done {
+  font-size: 11px;
+  font-weight: 700;
+  fill: #22c55e;
+  text-anchor: middle;
+}
+
 .computing-label {
   font-size: 11px;
   font-weight: 700;
@@ -702,5 +813,61 @@ watchRestart(isPlaying, () => {
   margin: 0;
   white-space: pre;
   overflow-x: auto;
+}
+
+.polling-indicator {
+  animation: polling-fade 2s ease-in-out infinite;
+}
+
+.polling-pulse {
+  animation: polling-pulse 2s ease-in-out infinite;
+}
+
+@keyframes polling-pulse {
+  0%, 100% {
+    opacity: 0.3;
+    stroke-width: 2;
+  }
+  50% {
+    opacity: 1;
+    stroke-width: 3;
+  }
+}
+
+@keyframes polling-fade {
+  0%, 100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.polling-label {
+  font-size: 10px;
+  font-weight: 600;
+  fill: #3b82f6;
+  text-anchor: middle;
+}
+
+.polling-arrow {
+  animation: polling-arrow-dash 2s linear infinite;
+}
+
+@keyframes polling-arrow-dash {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -16;
+  }
+}
+
+.polling-arrow-label {
+  font-size: 11px;
+  font-weight: 700;
+  fill: #3b82f6;
+  text-anchor: middle;
+  animation: polling-fade 2s ease-in-out infinite;
 }
 </style>
