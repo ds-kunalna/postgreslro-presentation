@@ -3,7 +3,7 @@ layout: center
 class: section-divider
 ---
 
-# 12. Summary
+# 13. Summary
 
 ### Key Takeaways
 
