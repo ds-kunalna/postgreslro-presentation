@@ -41,17 +41,28 @@
 
     <!-- Service Nodes -->
     <svg :viewBox="`0 0 ${svgWidth} ${svgHeight}`" class="flow-diagram">
+      <!-- Arrowhead markers -->
+      <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="10"
+                refX="9" refY="3" orient="auto">
+          <polygon points="0 0, 10 3, 0 6" fill="#cbd5e1" />
+        </marker>
+        <marker id="arrowhead-active" markerWidth="12" markerHeight="12"
+                refX="10" refY="3" orient="auto">
+          <polygon points="0 0, 12 3, 0 6" fill="#0066FF" />
+        </marker>
+      </defs>
+
       <!-- Service Node 1: Client -->
       <g :transform="`translate(${nodes.client.x}, ${nodes.client.y})`">
         <circle r="40" :fill="getNodeColor('client')" class="service-node" />
         <text y="-50" class="node-label">Client</text>
         <text y="0" class="node-icon">👤</text>
 
-        <!-- Polling indicator during stages 4-10 -->
-        <g v-if="currentStage >= 4 && currentStage <= 10" class="polling-indicator">
+        <!-- Polling indicator from stage 2 onwards -->
+        <g v-if="currentStage >= 2 && currentStage <= 10" class="polling-indicator">
           <circle r="50" fill="none" stroke="#3b82f6" stroke-width="2"
                   stroke-dasharray="5,5" class="polling-pulse" />
-          <text y="70" class="polling-label">WaitOperation()</text>
         </g>
       </g>
 
@@ -62,8 +73,8 @@
         <text y="10" class="node-icon">🔧</text>
       </g>
 
-      <!-- Async Boundary Marker -->
-      <g v-if="currentStage >= 2" :transform="`translate(${nodes.lroService.x + 120}, ${nodes.lroService.y})`">
+      <!-- Async Boundary Marker (between LRO and Client) -->
+      <g v-if="currentStage === 2" :transform="`translate(${(nodes.client.x + nodes.lroService.x) / 2}, ${nodes.lroService.y - 90})`">
         <rect x="-60" y="-30" width="120" height="60" rx="8" fill="#FFE259" stroke="#FFA500" stroke-width="2" stroke-dasharray="4,4" />
         <text y="0" class="async-label">ASYNC</text>
         <text y="15" class="async-sublabel">returns op_id</text>
@@ -116,20 +127,21 @@
         <text v-if="currentStage === 7" y="35" class="computing-label">Computing...</text>
       </g>
 
-      <!-- Bezier Paths (static connection lines) -->
-      <path
-        v-for="path in connectionPaths"
-        :key="path.id"
-        :d="path.d"
-        stroke="#e5e7eb"
-        stroke-width="2"
-        fill="none"
-        stroke-dasharray="5,5"
-        opacity="0.3"
-      />
+      <!-- Active arrows only (shown when flow passes through them) -->
+      <template v-for="path in connectionPaths" :key="path.id">
+        <path
+          v-if="isArrowActive(path.activeStages)"
+          :d="path.d"
+          stroke="#0066FF"
+          stroke-width="3"
+          fill="none"
+          marker-end="url(#arrowhead-active)"
+          class="active-arrow"
+        />
+      </template>
 
-      <!-- Polling Arrow (Client → LRO during stages 4-10) -->
-      <g v-if="currentStage >= 4 && currentStage <= 10">
+      <!-- Polling Arrow (Client → LRO from stage 2 onwards) -->
+      <g v-if="currentStage >= 2 && currentStage <= 10">
         <defs>
           <marker id="polling-arrowhead" markerWidth="10" markerHeight="10"
                   refX="9" refY="3" orient="auto">
@@ -150,6 +162,31 @@
           :y="nodes.client.y - 20"
           class="polling-arrow-label">
           WaitOperation()
+        </text>
+      </g>
+
+      <!-- Heartbeat Arrow (Worker → LRO during claim renewal) -->
+      <g v-if="showHeartbeat">
+        <defs>
+          <marker id="heartbeat-arrowhead" markerWidth="10" markerHeight="10"
+                  refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#ef4444" />
+          </marker>
+        </defs>
+        <path
+          :d="bezierPath(nodes.worker.x - 50, nodes.worker.y - 20, nodes.lroService.x + 50, nodes.lroService.y - 20, 0.3)"
+          stroke="#ef4444"
+          stroke-width="2"
+          fill="none"
+          stroke-dasharray="8,8"
+          marker-end="url(#heartbeat-arrowhead)"
+          class="heartbeat-arrow"
+        />
+        <text
+          :x="(nodes.queue.x + nodes.worker.x) / 2 + 5"
+          :y="nodes.queue.y - 30"
+          class="heartbeat-arrow-label">
+          Claim Renewal (every 5s)
         </text>
       </g>
 
@@ -246,34 +283,64 @@ const stageDescriptions: Record<number, string> = {
   6: 'Worker fetches CBCT metadata from dcm-storage, then blob URL from blob-storage',
   7: 'Worker calls Compute() with signed URL',
   8: 'Compute succeeds! Result flows back to worker',
-  9: 'Worker sends ReleaseWorkItemOnSuccess request to LRO',
+  9: 'Worker sends ReleaseWorkItem request to LRO',
   10: 'LRO processes release: moves work item to workitems_inactive with status=DONE',
   11: 'WaitOperation() returns Operation{Done=true, Result} to client - Success!',
 }
 
-// Bezier connection paths
+// Straight line connection paths
 const connectionPaths = computed(() => [
   {
     id: 'client-to-lro',
-    d: bezierPath(nodes.client.x + 40, nodes.client.y, nodes.lroService.x - 50, nodes.lroService.y, 0.3),
+    d: `M ${nodes.client.x + 40} ${nodes.client.y} L ${nodes.lroService.x - 50} ${nodes.lroService.y}`,
+    activeStages: [1],
   },
   {
     id: 'lro-to-queue',
-    d: bezierPath(nodes.lroService.x + 50, nodes.lroService.y, nodes.queue.x - 60, nodes.queue.y, 0.3),
+    d: `M ${nodes.lroService.x + 50} ${nodes.lroService.y} L ${nodes.queue.x - 60} ${nodes.queue.y}`,
+    activeStages: [2, 3],
+  },
+  {
+    id: 'lro-to-queue-inactive',
+    d: `M ${nodes.lroService.x + 50} ${nodes.lroService.y + 50} L ${nodes.queueInactive.x - 60} ${nodes.queueInactive.y}`,
+    activeStages: [10],
   },
   {
     id: 'queue-to-worker',
-    d: bezierPath(nodes.queue.x + 60, nodes.queue.y, nodes.worker.x - 50, nodes.worker.y, 0.3),
+    d: `M ${nodes.queue.x + 60} ${nodes.queue.y} L ${nodes.worker.x - 50} ${nodes.worker.y}`,
+    activeStages: [4],
   },
   {
     id: 'worker-to-external',
-    d: bezierPath(nodes.worker.x, nodes.worker.y - 50, nodes.external.x, nodes.external.y + 60, 0.5),
+    d: `M ${nodes.worker.x} ${nodes.worker.y - 50} L ${nodes.external.x - 55} ${nodes.external.y}`,
+    activeStages: [6],
   },
   {
     id: 'worker-to-compute',
-    d: bezierPath(nodes.worker.x + 50, nodes.worker.y, nodes.compute.x - 50, nodes.compute.y, 0.3),
+    d: `M ${nodes.worker.x + 50} ${nodes.worker.y} L ${nodes.compute.x - 50} ${nodes.compute.y}`,
+    activeStages: [7],
+  },
+  {
+    id: 'compute-to-worker',
+    d: `M ${nodes.compute.x - 50} ${nodes.compute.y + 20} L ${nodes.worker.x + 50} ${nodes.worker.y + 20}`,
+    activeStages: [8],
+  },
+  {
+    id: 'worker-to-lro-return',
+    d: `M ${nodes.worker.x - 50} ${nodes.worker.y + 40} L ${nodes.lroService.x + 50} ${nodes.lroService.y + 40}`,
+    activeStages: [9],
+  },
+  {
+    id: 'lro-to-client-return',
+    d: `M ${nodes.lroService.x - 50} ${nodes.lroService.y} L ${nodes.client.x + 40} ${nodes.client.y}`,
+    activeStages: [11],
   },
 ])
+
+// Check if arrow should be highlighted
+function isArrowActive(pathActiveStages: number[]): boolean {
+  return pathActiveStages.includes(currentStage.value)
+}
 
 // Node color based on activity
 function getNodeColor(nodeId: string): string {
@@ -342,8 +409,8 @@ status: DONE`
     }
   }
 
-  // Stage-specific message for client during polling (stages 4-10)
-  if (currentStage.value >= 4 && currentStage.value <= 10 && nodeId === 'client') {
+  // Stage-specific message for client during polling (stages 2-10)
+  if (currentStage.value >= 2 && currentStage.value <= 10 && nodeId === 'client') {
     return `WaitOperation(operation_id, timeout)
 → Polling every 1s...
 → Waiting for Done=true`
@@ -403,8 +470,10 @@ GetBlobURL(accountID, blobID)
 // Update visual state based on current stage
 function updateVisualState(stage: number) {
   // Reset some states
-  showHeartbeat.value = false
   showConfetti.value = false
+
+  // Heartbeat active from stage 5 through 8
+  showHeartbeat.value = stage >= 5 && stage <= 8
 
   switch (stage) {
     case 0:
@@ -444,12 +513,11 @@ function updateVisualState(stage: number) {
       packet.value.x = nodes.worker.x
       packet.value.y = nodes.worker.y
       packet.value.locked = true
-      packet.value.color = statusColors.running
+      packet.value.color = statusColors.queued // Keep yellow
       break
 
     case 5:
-      // Heartbeat starts
-      showHeartbeat.value = true
+      // Heartbeat starts (handled above)
       break
 
     case 6:
@@ -465,7 +533,7 @@ function updateVisualState(stage: number) {
       break
 
     case 8:
-      // Result returns to worker
+      // Result returns to worker (heartbeat still active)
       packet.value.visible = false
       resultPacket.value.visible = true
       resultPacket.value.x = nodes.worker.x
@@ -473,8 +541,7 @@ function updateVisualState(stage: number) {
       break
 
     case 9:
-      // Worker sends release to LRO
-      showHeartbeat.value = false
+      // Worker sends release to LRO (heartbeat stops)
       resultPacket.value.x = nodes.lroService.x
       resultPacket.value.y = nodes.lroService.y
       break
@@ -829,5 +896,40 @@ function spawnConfetti() {
   fill: #3b82f6;
   text-anchor: middle;
   animation: polling-fade 2s ease-in-out infinite;
+}
+
+.heartbeat-arrow {
+  animation: heartbeat-arrow-dash 1.5s linear infinite;
+}
+
+@keyframes heartbeat-arrow-dash {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -16;
+  }
+}
+
+.heartbeat-arrow-label {
+  font-size: 11px;
+  font-weight: 700;
+  fill: #ef4444;
+  text-anchor: middle;
+  animation: polling-fade 1.5s ease-in-out infinite;
+}
+
+.active-arrow {
+  animation: arrow-pulse 0.6s ease-in-out;
+  filter: drop-shadow(0 0 4px rgba(0, 102, 255, 0.6));
+}
+
+@keyframes arrow-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
 }
 </style>
