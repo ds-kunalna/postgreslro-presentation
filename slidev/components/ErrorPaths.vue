@@ -1,5 +1,5 @@
 <template>
-  <div class="error-paths-container">
+  <div class="error-paths-container" :style="scaleStyle">
     <!-- Speed Controls -->
     <SpeedControl id="error-speed" />
 
@@ -154,9 +154,21 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useAnimationSpeed } from '../utils/useAnimationSpeed'
+import { useComponentScale } from '../utils/useComponentScale'
 import SpeedControl from './SpeedControl.vue'
 
 const { sleep, watchRestart } = useAnimationSpeed()
+
+// Props
+interface Props {
+  scale?: number
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  scale: 1.0
+})
+
+const { scaleStyle } = useComponentScale(props, 'top center')
 
 type State = 'queued' | 'running' | 'done' | 'failed' | 'expired' | 'canceled' | 'deleted'
 type ScenarioId = 'worker-crash' | 'max-retries' | 'user-cancel' | 'lifetime-exceeded' | 'soft-delete'

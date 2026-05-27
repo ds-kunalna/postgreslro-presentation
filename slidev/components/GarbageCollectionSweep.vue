@@ -1,5 +1,5 @@
 <template>
-  <div class="gc-sweep">
+  <div class="gc-sweep" :style="scaleStyle">
     <!-- Controls -->
     <div class="controls">
       <button
@@ -30,8 +30,8 @@
       <div class="tier" :class="{ active: activeTier === 1 }">
         <div class="tier-header">
           <div class="tier-title">
-            <span class="tier-number">Tier 1</span>
-            <span class="tier-name">Terminal Statuses</span>
+            <span class="tier-number">1</span>
+            <span class="tier-name">Tier 1: Terminal Statuses</span>
           </div>
           <div class="tier-meta">
             <span class="tier-threshold">Threshold: > 30 days</span>
@@ -66,8 +66,8 @@
       <div class="tier" :class="{ active: activeTier === 2 }">
         <div class="tier-header">
           <div class="tier-title">
-            <span class="tier-number">Tier 2</span>
-            <span class="tier-name">Soft-Deleted</span>
+            <span class="tier-number">2</span>
+            <span class="tier-name">Tier 2: Soft-Deleted</span>
           </div>
           <div class="tier-meta">
             <span class="tier-threshold">Threshold: > 24 hours</span>
@@ -102,8 +102,8 @@
       <div class="tier" :class="{ active: activeTier === 3, disabled: persistenceMode }">
         <div class="tier-header">
           <div class="tier-title">
-            <span class="tier-number">Tier 3</span>
-            <span class="tier-name">All Remaining</span>
+            <span class="tier-number">3</span>
+            <span class="tier-name">Tier 3: All Remaining</span>
             <span v-if="persistenceMode" class="tier-disabled-badge">DISABLED</span>
           </div>
           <div class="tier-meta">
@@ -149,12 +149,63 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, type Ref } from 'vue'
 import { ageGradient } from '../utils/animations'
 import { useAnimationSpeed } from '../utils/useAnimationSpeed'
+import { useComponentScale } from '../utils/useComponentScale'
 import SpeedControl from './SpeedControl.vue'
 
 const { speed, watchRestart } = useAnimationSpeed()
+
+// Props
+interface Props {
+  scale?: number
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  scale: 1.2
+})
+
+const { scaleStyle } = useComponentScale(props, 'top center')
+
+/**
+ * Garbage Collection Sweep Visualization
+ *
+ * Demonstrates the postgres-lro garbage collection process which runs as a
+ * scheduled cron job every 24 hours to clean up old workitems from the database.
+ *
+ * Based on: /Users/kunal.narang/code/postgres-lro/internal/infrastructure/lro/repository.go
+ * Lines 1351-1401: doGarbageCollection()
+ *
+ * Three-Phase Process:
+ * 1. Phase 1 (Lines 1351-1360): Delete terminal status items (failed, canceled, expired) older than 30 days
+ * 2. Phase 2 (Lines 1362-1371): Delete soft-deleted items (status='deleted') older than 24 hours
+ * 3. Phase 3 (Lines 1373-1401): Only if persistence mode disabled, delete all remaining items (including 'done') older than 30 days
+ *
+ * Props:
+ * - scale: Number (default: 1.2) - Adjusts the overall size of the component
+ *   Usage: <GarbageCollectionSweep :scale="1.3" />
+ *   - scale < 1.0: Makes component smaller
+ *   - scale > 1.0: Makes component larger
+ *   - Recommended range: 0.8 - 1.5
+ */
+
+// Animation timing constants (in milliseconds, scaled by animation speed)
+const ANIMATION_TIMING = {
+  CRON_TRIGGER_DISPLAY: 500,
+  ITEM_SELECTION_DELAY: 200,
+  ITEM_FADE_DURATION: 400,
+  ITEM_REMOVAL_DELAY: 300,
+  TIER_TRANSITION_DELAY: 1000,
+  SUMMARY_DISPLAY: 2000,
+} as const
+
+// Age thresholds matching the actual postgres-lro implementation
+const AGE_THRESHOLDS = {
+  TERMINAL_STATUS_DAYS: 30,
+  SOFT_DELETED_HOURS: 24,
+  ALL_REMAINING_DAYS: 30,
+} as const
 
 interface WorkItem {
   id: string
@@ -216,6 +267,16 @@ function initializeSampleData() {
   tier3DeleteCount.value = 0
 }
 
+// Eligibility predicates matching the actual SQL WHERE clauses in postgres-lro
+const isTier1Eligible = (item: WorkItem): boolean =>
+  ['failed', 'canceled', 'expired'].includes(item.status) && item.age > AGE_THRESHOLDS.TERMINAL_STATUS_DAYS
+
+const isTier2Eligible = (item: WorkItem): boolean =>
+  item.status === 'deleted' && (item.hours ?? 0) > AGE_THRESHOLDS.SOFT_DELETED_HOURS
+
+const isTier3Eligible = (item: WorkItem): boolean =>
+  item.age > AGE_THRESHOLDS.ALL_REMAINING_DAYS
+
 // Age gradient (days)
 function getAgeGradient(days: number): string {
   return ageGradient(days)
@@ -230,7 +291,70 @@ function getHoursGradient(hours: number): string {
   return '#ef4444' // red
 }
 
-// Run GC Sweep
+/**
+ * Generic tier deletion processor
+ * Handles the animation sequence for deleting eligible items from any tier
+ *
+ * @param items - The reactive array of work items for this tier
+ * @param shouldDelete - Predicate function to determine if an item should be deleted
+ * @param deletionCounter - Reactive counter for deleted items
+ * @param animationSpeed - Current animation speed multiplier
+ * @returns Number of items deleted
+ */
+async function processTierDeletion(
+  items: Ref<WorkItem[]>,
+  shouldDelete: (item: WorkItem) => boolean,
+  deletionCounter: Ref<number>,
+  animationSpeed: number
+): Promise<number> {
+  const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms / animationSpeed))
+  let deletedCount = 0
+
+  for (let i = 0; i < items.value.length; i++) {
+    const item = items.value[i]
+
+    if (shouldDelete(item)) {
+      item.deleting = true
+      deletionCounter.value++
+      deletedCount++
+      await wait(ANIMATION_TIMING.ITEM_FADE_DURATION)
+
+      // Remove from array after animation
+      setTimeout(() => {
+        const index = items.value.findIndex(it => it.id === item.id)
+        if (index !== -1) {
+          items.value.splice(index, 1)
+        }
+      }, ANIMATION_TIMING.ITEM_REMOVAL_DELAY)
+    }
+
+    await wait(ANIMATION_TIMING.ITEM_SELECTION_DELAY)
+  }
+
+  return deletedCount
+}
+
+// Helper functions for animation orchestration
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms / speed.value))
+
+async function displayCronTrigger() {
+  showCronTrigger.value = true
+  await wait(ANIMATION_TIMING.CRON_TRIGGER_DISPLAY)
+  showCronTrigger.value = false
+}
+
+async function transitionDelay() {
+  await wait(ANIMATION_TIMING.TIER_TRANSITION_DELAY)
+}
+
+async function displaySummary() {
+  activeTier.value = 0
+  showSummary.value = true
+  await wait(ANIMATION_TIMING.SUMMARY_DISPLAY)
+  showSummary.value = false
+}
+
+// Run GC Sweep - Main orchestration function
 async function runGC() {
   if (isRunning.value) return
 
@@ -239,122 +363,33 @@ async function runGC() {
   showSummary.value = false
   initializeSampleData()
 
-  // Using speed from useAnimationSpeed composable
+  await displayCronTrigger()
 
-  // Helper: wait with speed adjustment
-  const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms / speed))
-
-  // Show cron trigger
-  showCronTrigger.value = true
-  await wait(500)
-  showCronTrigger.value = false
-
-  // Tier 1: Delete terminal workitems older than 30 days
+  // Tier 1: Delete terminal status items (failed, canceled, expired) older than 30 days
   activeTier.value = 1
-  await wait(1000)
-  await deleteTier1Items()
-  await wait(1000)
+  await transitionDelay()
+  await processTierDeletion(tier1Items, isTier1Eligible, tier1DeleteCount, speed.value)
+  await transitionDelay()
 
-  // Tier 2: Delete soft-deleted workitems older than 24 hours
+  // Tier 2: Delete soft-deleted items (status='deleted') older than 24 hours
   activeTier.value = 2
-  await wait(1000)
-  await deleteTier2Items()
-  await wait(1000)
+  await transitionDelay()
+  await processTierDeletion(tier2Items, isTier2Eligible, tier2DeleteCount, speed.value)
+  await transitionDelay()
 
-  // Tier 3: Delete all remaining older than 30 days (if persistence disabled)
+  // Tier 3: Delete all remaining items (including 'done') older than 30 days
+  // Only runs if persistence mode is disabled
   if (!persistenceMode.value) {
     activeTier.value = 3
-    await wait(1000)
-    await deleteTier3Items()
-    await wait(1000)
+    await transitionDelay()
+    await processTierDeletion(tier3Items, isTier3Eligible, tier3DeleteCount, speed.value)
+    await transitionDelay()
   }
 
-  // Show summary
-  activeTier.value = 0
-  showSummary.value = true
-  await wait(2000)
+  await displaySummary()
 
   // Reset
-  showSummary.value = false
   isRunning.value = false
-}
-
-// Delete Tier 1 items (terminal, > 30 days)
-async function deleteTier1Items() {
-  // Using speed from useAnimationSpeed composable
-  const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms / speed))
-
-  for (let i = 0; i < tier1Items.value.length; i++) {
-    const item = tier1Items.value[i]
-
-    if (item.age > 30) {
-      item.deleting = true
-      tier1DeleteCount.value++
-      await wait(400)
-
-      // Remove from array after animation
-      setTimeout(() => {
-        const index = tier1Items.value.findIndex(it => it.id === item.id)
-        if (index !== -1) {
-          tier1Items.value.splice(index, 1)
-        }
-      }, 300)
-    }
-
-    await wait(200)
-  }
-}
-
-// Delete Tier 2 items (soft-deleted, > 24 hours)
-async function deleteTier2Items() {
-  // Using speed from useAnimationSpeed composable
-  const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms / speed))
-
-  for (let i = 0; i < tier2Items.value.length; i++) {
-    const item = tier2Items.value[i]
-
-    if (item.hours && item.hours > 24) {
-      item.deleting = true
-      tier2DeleteCount.value++
-      await wait(400)
-
-      // Remove from array after animation
-      setTimeout(() => {
-        const index = tier2Items.value.findIndex(it => it.id === item.id)
-        if (index !== -1) {
-          tier2Items.value.splice(index, 1)
-        }
-      }, 300)
-    }
-
-    await wait(200)
-  }
-}
-
-// Delete Tier 3 items (all remaining, > 30 days)
-async function deleteTier3Items() {
-  // Using speed from useAnimationSpeed composable
-  const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms / speed))
-
-  for (let i = 0; i < tier3Items.value.length; i++) {
-    const item = tier3Items.value[i]
-
-    if (item.age > 30) {
-      item.deleting = true
-      tier3DeleteCount.value++
-      await wait(400)
-
-      // Remove from array after animation
-      setTimeout(() => {
-        const index = tier3Items.value.findIndex(it => it.id === item.id)
-        if (index !== -1) {
-          tier3Items.value.splice(index, 1)
-        }
-      }, 300)
-    }
-
-    await wait(200)
-  }
 }
 
 // Initialize on mount
@@ -375,16 +410,16 @@ watchRestart(isRunning, () => {
 <style scoped>
 .gc-sweep {
   width: 100%;
-  padding: 12px;
+  padding: 10px;
   background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-  border-radius: 16px;
+  border-radius: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
 }
 
 .controls {
   display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 6px;
+  margin-bottom: 8px;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
@@ -393,9 +428,10 @@ watchRestart(isRunning, () => {
 .btn-primary {
   background: linear-gradient(135deg, #0066FF 0%, #004BB5 100%);
   color: white;
-  padding: 12px 24px;
+  padding: 8px 16px;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s;
@@ -415,7 +451,8 @@ watchRestart(isRunning, () => {
 .checkbox-label {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  font-size: 12px;
   font-weight: 600;
   color: #334155;
   cursor: pointer;
@@ -466,11 +503,11 @@ watchRestart(isRunning, () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 16px;
+  gap: 4px;
+  padding: 8px;
   background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-  border-radius: 12px;
-  margin-bottom: 12px;
+  border-radius: 8px;
+  margin-bottom: 8px;
   border: 2px solid #f59e0b;
   animation: trigger-pulse 0.5s ease-out;
 }
@@ -487,11 +524,11 @@ watchRestart(isRunning, () => {
 }
 
 .cron-icon {
-  font-size: 28px;
+  font-size: 20px;
 }
 
 .cron-text {
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 700;
   color: #92400e;
 }
@@ -499,14 +536,14 @@ watchRestart(isRunning, () => {
 .tier-container {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
   margin-bottom: 12px;
 }
 
 .tier {
   background: white;
   border-radius: 12px;
-  padding: 12px;
+  padding: 10px;
   border: 2px solid transparent;
   transition: all 0.3s ease;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
@@ -525,7 +562,7 @@ watchRestart(isRunning, () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
   flex-wrap: wrap;
   gap: 6px;
 }
@@ -540,28 +577,28 @@ watchRestart(isRunning, () => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   background: #0066FF;
   color: white;
-  border-radius: 8px;
+  border-radius: 6px;
   font-weight: 800;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .tier-name {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: #1e293b;
 }
 
 .tier-disabled-badge {
   display: inline-block;
-  padding: 4px 12px;
+  padding: 2px 8px;
   background: #f1f5f9;
   color: #64748b;
-  border-radius: 6px;
-  font-size: 12px;
+  border-radius: 4px;
+  font-size: 9px;
   font-weight: 700;
 }
 
@@ -572,29 +609,29 @@ watchRestart(isRunning, () => {
 }
 
 .tier-threshold {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 600;
   color: #f97316;
   background: #fed7aa;
-  padding: 4px 12px;
-  border-radius: 6px;
+  padding: 2px 8px;
+  border-radius: 4px;
 }
 
 .tier-statuses {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 600;
   color: #0066FF;
   background: #dbeafe;
-  padding: 4px 12px;
-  border-radius: 6px;
+  padding: 2px 8px;
+  border-radius: 4px;
 }
 
 .tier-lane {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   flex-wrap: wrap;
-  min-height: 80px;
-  padding: 12px;
+  min-height: 60px;
+  padding: 8px;
   background: #f8fafc;
   border-radius: 8px;
 }
@@ -604,33 +641,33 @@ watchRestart(isRunning, () => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 80px;
-  height: 60px;
-  border-radius: 8px;
+  width: 65px;
+  height: 50px;
+  border-radius: 6px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   border: 2px solid rgba(255, 255, 255, 0.8);
 }
 
 .workitem-id {
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 700;
   color: #1e293b;
-  margin-bottom: 2px;
+  margin-bottom: 1px;
 }
 
 .workitem-status {
-  font-size: 10px;
+  font-size: 8px;
   font-weight: 600;
   color: #475569;
   text-transform: uppercase;
 }
 
 .workitem-age {
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 800;
   color: #1e293b;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .workitem-fade-enter-active,
@@ -645,11 +682,11 @@ watchRestart(isRunning, () => {
 }
 
 .tier-counter {
-  margin-top: 12px;
-  padding: 8px 16px;
+  margin-top: 8px;
+  padding: 4px 8px;
   background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
-  border-radius: 8px;
-  font-size: 11px;
+  border-radius: 6px;
+  font-size: 9px;
   font-weight: 700;
   color: #1e40af;
   text-align: center;
@@ -660,20 +697,20 @@ watchRestart(isRunning, () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 12px;
+  gap: 6px;
+  padding: 8px;
   background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
-  border-radius: 12px;
-  border: 3px solid #22c55e;
+  border-radius: 8px;
+  border: 2px solid #22c55e;
   box-shadow: 0 4px 16px rgba(34, 197, 94, 0.3);
 }
 
 .summary-icon {
-  font-size: 32px;
+  font-size: 20px;
 }
 
 .summary-text {
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 800;
   color: #166534;
 }

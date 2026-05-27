@@ -37,7 +37,7 @@ class: section-divider
 
 **Business Value:** Automatic recovery from transient failures
 
-<ErrorPaths />
+<ErrorPaths :scale="1.0" />
 
 ---
 
