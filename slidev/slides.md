@@ -58,10 +58,6 @@ src: ./pages/08-major-features.md
 ---
 
 ---
-src: ./pages/08b-advanced-features.md
----
-
----
 src: ./pages/09-demo.md
 ---
 

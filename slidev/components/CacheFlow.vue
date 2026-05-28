@@ -11,10 +11,6 @@
         <button @click="runAnimation('miss-both')" class="btn btn-danger">
           Miss Both
         </button>
-        <label class="toggle">
-          <input type="checkbox" v-model="forceRetryOnError" />
-          <span>Force Retry on Error</span>
-        </label>
       </div>
       <SpeedControl id="cache-speed" />
     </div>
@@ -73,7 +69,6 @@
           >
             <div class="table-header">
               <span class="table-name">workitems_active</span>
-              <span class="table-badge hot">HOT</span>
             </div>
             <div class="table-body">
               <div class="table-row" v-if="scenario === 'hit-active' && currentStage >= 5">
@@ -110,13 +105,11 @@
           >
             <div class="table-header">
               <span class="table-name">workitems_inactive</span>
-              <span class="table-badge cold">COLD</span>
             </div>
             <div class="table-body">
               <div class="table-row" v-if="scenario === 'hit-inactive' && currentStage >= 7">
                 <span class="cell-key">{{ truncateHash(cacheKey, 6) }}</span>
-                <span class="cell-status failed" v-if="forceRetryOnError">✗</span>
-                <span class="cell-status done" v-else>✓</span>
+                <span class="cell-status done">✓</span>
               </div>
               <div class="table-row empty" v-else>
                 <span class="cell-empty">No match</span>
@@ -155,21 +148,6 @@
       </defs>
     </svg>
 
-    <!-- Legend -->
-    <div class="legend">
-      <div class="legend-item">
-        <span class="legend-badge hot">HOT</span>
-        <span>Active table: frequently queried</span>
-      </div>
-      <div class="legend-item">
-        <span class="legend-badge cold">COLD</span>
-        <span>Inactive table: archive storage</span>
-      </div>
-      <div class="legend-item" v-if="forceRetryOnError">
-        <span class="legend-icon">✗</span>
-        <span>Failed/expired cache: retry enabled</span>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -185,7 +163,6 @@ const { sleep, watchRestart } = useAnimationSpeed(1.0)
 
 const currentStage = ref(0)
 const scenario = ref<Scenario | null>(null)
-const forceRetryOnError = ref(false)
 const cacheKey = ref('')
 const isRunning = ref(false)
 
@@ -194,21 +171,18 @@ const displayHash = computed(() => truncateHashUtil(cacheKey.value, 8))
 const resultType = computed(() => {
   if (currentStage.value < 8) return ''
   if (scenario.value === 'hit-active') return 'success'
-  if (scenario.value === 'hit-inactive' && !forceRetryOnError.value) return 'success'
-  if (scenario.value === 'hit-inactive' && forceRetryOnError.value) return 'warning'
+  if (scenario.value === 'hit-inactive') return 'success'
   return 'error'
 })
 
 const resultIcon = computed(() => {
   if (resultType.value === 'success') return '✓'
-  if (resultType.value === 'warning') return '↻'
   if (resultType.value === 'error') return '+'
   return ''
 })
 
 const resultLabel = computed(() => {
   if (resultType.value === 'success') return 'Cache Hit\nReturn existing ID'
-  if (resultType.value === 'warning') return 'Retry\nCreate new workitem'
   if (resultType.value === 'error') return 'Cache Miss\nEnqueue new'
   return ''
 })

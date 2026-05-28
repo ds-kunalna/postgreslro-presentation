@@ -45,6 +45,7 @@
               v-for="item in tier1Items"
               :key="item.id"
               class="workitem"
+              :class="{ selected: item.selected, deleting: item.deleting }"
               :style="{
                 background: getAgeGradient(item.age),
                 transform: item.deleting ? 'scale(0)' : 'scale(1)',
@@ -53,6 +54,7 @@
               <div class="workitem-id">{{ item.id }}</div>
               <div class="workitem-status">{{ item.status }}</div>
               <div class="workitem-age">{{ item.age }}d</div>
+              <div v-if="item.selected && !item.deleting" class="delete-indicator">🗑️</div>
             </div>
           </TransitionGroup>
         </div>
@@ -81,14 +83,16 @@
               v-for="item in tier2Items"
               :key="item.id"
               class="workitem"
+              :class="{ selected: item.selected, deleting: item.deleting }"
               :style="{
-                background: getHoursGradient(item.hours),
+                background: getHoursGradient(item.hours ?? 0),
                 transform: item.deleting ? 'scale(0)' : 'scale(1)',
               }"
             >
               <div class="workitem-id">{{ item.id }}</div>
               <div class="workitem-status">{{ item.status }}</div>
               <div class="workitem-age">{{ item.hours }}h</div>
+              <div v-if="item.selected && !item.deleting" class="delete-indicator">🗑️</div>
             </div>
           </TransitionGroup>
         </div>
@@ -118,6 +122,7 @@
               v-for="item in tier3Items"
               :key="item.id"
               class="workitem"
+              :class="{ selected: item.selected, deleting: item.deleting }"
               :style="{
                 background: getAgeGradient(item.age),
                 transform: item.deleting ? 'scale(0)' : 'scale(1)',
@@ -126,6 +131,7 @@
               <div class="workitem-id">{{ item.id }}</div>
               <div class="workitem-status">{{ item.status }}</div>
               <div class="workitem-age">{{ item.age }}d</div>
+              <div v-if="item.selected && !item.deleting" class="delete-indicator">🗑️</div>
             </div>
           </TransitionGroup>
         </div>
@@ -135,16 +141,6 @@
         </div>
       </div>
     </div>
-
-    <!-- Summary Badge -->
-    <Transition name="summary-fade">
-      <div v-if="showSummary" class="summary-badge">
-        <div class="summary-icon">✅</div>
-        <div class="summary-text">
-          GC Complete: {{ totalDeleteCount }} total deleted
-        </div>
-      </div>
-    </Transition>
   </div>
 </template>
 
@@ -193,7 +189,9 @@ const { scaleStyle } = useComponentScale(props, 'top center')
 // Animation timing constants (in milliseconds, scaled by animation speed)
 const ANIMATION_TIMING = {
   CRON_TRIGGER_DISPLAY: 500,
-  ITEM_SELECTION_DELAY: 200,
+  ITEM_SCAN_DELAY: 150,
+  ITEM_SELECTION_HIGHLIGHT: 300,
+  DELETION_START_DELAY: 600,
   ITEM_FADE_DURATION: 400,
   ITEM_REMOVAL_DELAY: 300,
   TIER_TRANSITION_DELAY: 1000,
@@ -212,6 +210,7 @@ interface WorkItem {
   status: string
   age: number
   hours?: number
+  selected: boolean
   deleting: boolean
 }
 
@@ -238,28 +237,28 @@ const totalDeleteCount = computed(() =>
 function initializeSampleData() {
   // Tier 1: Terminal statuses (failed, canceled, expired)
   tier1Items.value = [
-    { id: 'item_001', status: 'failed', age: 35, deleting: false },
-    { id: 'item_002', status: 'canceled', age: 40, deleting: false },
-    { id: 'item_003', status: 'expired', age: 32, deleting: false },
-    { id: 'item_004', status: 'failed', age: 15, deleting: false }, // Won't be deleted (< 30d)
-    { id: 'item_005', status: 'expired', age: 45, deleting: false },
+    { id: 'item_001', status: 'failed', age: 35, selected: false, deleting: false },
+    { id: 'item_002', status: 'canceled', age: 40, selected: false, deleting: false },
+    { id: 'item_003', status: 'expired', age: 32, selected: false, deleting: false },
+    { id: 'item_004', status: 'failed', age: 15, selected: false, deleting: false }, // Won't be deleted (< 30d)
+    { id: 'item_005', status: 'expired', age: 45, selected: false, deleting: false },
   ]
 
   // Tier 2: Soft-deleted
   tier2Items.value = [
-    { id: 'item_101', status: 'deleted', age: 2, hours: 30, deleting: false },
-    { id: 'item_102', status: 'deleted', age: 1, hours: 28, deleting: false },
-    { id: 'item_103', status: 'deleted', age: 1, hours: 18, deleting: false }, // Won't be deleted (< 24h)
-    { id: 'item_104', status: 'deleted', age: 3, hours: 72, deleting: false },
+    { id: 'item_101', status: 'deleted', age: 2, hours: 30, selected: false, deleting: false },
+    { id: 'item_102', status: 'deleted', age: 1, hours: 28, selected: false, deleting: false },
+    { id: 'item_103', status: 'deleted', age: 1, hours: 18, selected: false, deleting: false }, // Won't be deleted (< 24h)
+    { id: 'item_104', status: 'deleted', age: 3, hours: 72, selected: false, deleting: false },
   ]
 
   // Tier 3: All remaining (including done)
   tier3Items.value = [
-    { id: 'item_201', status: 'done', age: 35, deleting: false },
-    { id: 'item_202', status: 'queued', age: 40, deleting: false },
-    { id: 'item_203', status: 'done', age: 32, deleting: false },
-    { id: 'item_204', status: 'running', age: 10, deleting: false }, // Won't be deleted (< 30d)
-    { id: 'item_205', status: 'done', age: 50, deleting: false },
+    { id: 'item_201', status: 'done', age: 35, selected: false, deleting: false },
+    { id: 'item_202', status: 'queued', age: 40, selected: false, deleting: false },
+    { id: 'item_203', status: 'done', age: 32, selected: false, deleting: false },
+    { id: 'item_204', status: 'running', age: 10, selected: false, deleting: false }, // Won't be deleted (< 30d)
+    { id: 'item_205', status: 'done', age: 50, selected: false, deleting: false },
   ]
 
   tier1DeleteCount.value = 0
@@ -295,6 +294,10 @@ function getHoursGradient(hours: number): string {
  * Generic tier deletion processor
  * Handles the animation sequence for deleting eligible items from any tier
  *
+ * Two-phase process:
+ * 1. Selection phase: Scan through items and highlight those that will be deleted
+ * 2. Deletion phase: Actually delete the selected items
+ *
  * @param items - The reactive array of work items for this tier
  * @param shouldDelete - Predicate function to determine if an item should be deleted
  * @param deletionCounter - Reactive counter for deleted items
@@ -310,10 +313,27 @@ async function processTierDeletion(
   const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms / animationSpeed))
   let deletedCount = 0
 
+  // Phase 1: Selection - scan through and highlight items to be deleted
   for (let i = 0; i < items.value.length; i++) {
     const item = items.value[i]
 
     if (shouldDelete(item)) {
+      item.selected = true
+      await wait(ANIMATION_TIMING.ITEM_SELECTION_HIGHLIGHT)
+    } else {
+      await wait(ANIMATION_TIMING.ITEM_SCAN_DELAY)
+    }
+  }
+
+  // Pause before starting deletion
+  await wait(ANIMATION_TIMING.DELETION_START_DELAY)
+
+  // Phase 2: Deletion - delete the selected items
+  // Create a snapshot to avoid index shifting during iteration
+  const itemsSnapshot = [...items.value]
+
+  for (const item of itemsSnapshot) {
+    if (item.selected) {
       item.deleting = true
       deletionCounter.value++
       deletedCount++
@@ -328,8 +348,13 @@ async function processTierDeletion(
       }, ANIMATION_TIMING.ITEM_REMOVAL_DELAY)
     }
 
-    await wait(ANIMATION_TIMING.ITEM_SELECTION_DELAY)
+    await wait(ANIMATION_TIMING.ITEM_SCAN_DELAY)
   }
+
+  // Reset selected flag on remaining items
+  items.value.forEach(item => {
+    item.selected = false
+  })
 
   return deletedCount
 }
@@ -647,6 +672,26 @@ watchRestart(isRunning, () => {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   border: 2px solid rgba(255, 255, 255, 0.8);
+  position: relative;
+}
+
+.workitem.selected {
+  border: 3px solid #ef4444;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.6), 0 4px 12px rgba(0, 0, 0, 0.2);
+  animation: selected-pulse 0.6s ease-in-out;
+}
+
+@keyframes selected-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.workitem.deleting {
+  border-color: #dc2626;
 }
 
 .workitem-id {
@@ -668,6 +713,27 @@ watchRestart(isRunning, () => {
   font-weight: 800;
   color: #1e293b;
   margin-top: 2px;
+}
+
+.delete-indicator {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  font-size: 16px;
+  animation: delete-indicator-bounce 0.5s ease-in-out;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+}
+
+@keyframes delete-indicator-bounce {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  25% {
+    transform: scale(1.3) rotate(-10deg);
+  }
+  75% {
+    transform: scale(1.3) rotate(10deg);
+  }
 }
 
 .workitem-fade-enter-active,
