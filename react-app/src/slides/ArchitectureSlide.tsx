@@ -313,19 +313,6 @@ const kbdStyle: React.CSSProperties = {
   color: '#334155',
 };
 
-// ─── Color legend ───────────────────────────────────────────────────
-
-const LEGEND: { color: string; label: string }[] = [
-  { color: '#22c55e', label: 'Client / Submit / Release' },
-  { color: '#3b82f6', label: 'Handler (gRPC)' },
-  { color: '#8b5cf6', label: 'Service (logic)' },
-  { color: '#f97316', label: 'Repository (SQL)' },
-  { color: '#06b6d4', label: 'PostgreSQL' },
-  { color: '#f43f5e', label: 'Worker / Claim' },
-  { color: '#fbbf24', label: 'GetOperation poll' },
-  { color: '#2563eb', label: 'Result' },
-];
-
 // ─── Static Box ─────────────────────────────────────────────────────
 
 const Box: React.FC<{
@@ -1121,29 +1108,6 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
         })}
       </div>
 
-      {/* Color legend */}
-      <div style={{
-        display: 'flex',
-        gap: 14,
-        justifyContent: 'center',
-        flexWrap: 'wrap',
-        padding: '8px 12px',
-        background: '#ffffff',
-        border: '1px solid #f8fafc',
-        borderRadius: 8,
-      }}>
-        {LEGEND.map(item => (
-          <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{
-              width: 12, height: 12, borderRadius: 3,
-              background: `${item.color}30`,
-              border: `1.5px solid ${item.color}`,
-              flexShrink: 0,
-            }} />
-            <span style={{ fontSize: 11, color: '#334155', fontFamily: 'monospace' }}>{item.label}</span>
-          </div>
-        ))}
-      </div>
     </div>
   );
 };
