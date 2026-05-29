@@ -89,11 +89,11 @@ const workerStatusColors: Record<string, string> = {
 };
 
 const workerStatusLabel: Record<string, string> = {
-  idle: 'Idle',
-  claiming: 'Grabbing a job',
-  processing: 'Working',
-  crashed: '💥 Crashed',
-  releasing: 'Finishing',
+  idle: 'idle',
+  claiming: 'grabbing a job',
+  processing: 'working',
+  crashed: '💥 crashed',
+  releasing: 'finishing',
 };
 
 const initialWorkers: SimWorker[] = [
@@ -475,7 +475,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
               animate={{ opacity: 1, x: 0 }}
               style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}
             >
-              Sandbox — try it yourself
+              sandbox — try it yourself
               <span style={{ fontSize: 12, color: '#22c55e', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
                 · zoom out · everything, live
               </span>
@@ -511,7 +511,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
               fontFamily: 'monospace',
             }}
           >
-            + Submit job
+            + submit job
           </motion.button>
 
           <motion.button
@@ -531,7 +531,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
               fontFamily: 'monospace',
             }}
           >
-            Burst ×3
+            burst ×3
           </motion.button>
 
           <motion.button
@@ -586,11 +586,11 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
       {/* Stats bar */}
       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
         {[
-          { label: 'Submitted', value: stats.submitted, color: '#475569' },
-          { label: 'In queue', value: activeItems.filter(i => i.status === 'queued').length, color: '#fbbf24' },
-          { label: 'Working', value: activeItems.filter(i => i.status === 'running').length, color: '#3b82f6' },
-          { label: 'Done', value: stats.completed, color: '#22c55e' },
-          { label: 'Crashes', value: stats.crashed, color: '#ef4444' },
+          { label: 'submitted', value: stats.submitted, color: '#475569' },
+          { label: 'in queue', value: activeItems.filter(i => i.status === 'queued').length, color: '#fbbf24' },
+          { label: 'working', value: activeItems.filter(i => i.status === 'running').length, color: '#3b82f6' },
+          { label: 'done', value: stats.completed, color: '#22c55e' },
+          { label: 'crashes', value: stats.crashed, color: '#ef4444' },
         ].map(s => (
           <div key={s.label} style={{
             padding: '5px 12px',
@@ -635,7 +635,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
 
       {/* Main layout: workers + tables + logs */}
       <div style={{ flex: 1, display: 'flex', gap: 10, minHeight: 0 }}>
-        {/* Left column: Worker pool */}
+        {/* Left column: worker pool */}
         <div style={{ width: 220, display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0 }}>
           <div style={{
             fontSize: 11,
@@ -645,7 +645,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
             letterSpacing: '0.05em',
             padding: '0 4px',
           }}>
-            Worker pool
+            worker pool
           </div>
           {workers.map(worker => {
             const canCrash = worker.status === 'processing' || worker.status === 'claiming';
@@ -920,7 +920,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                   {activeItems.length === 0 && (
                     <tr>
                       <td colSpan={4} style={{ padding: '16px 10px', textAlign: 'center', color: '#e2e8f0', fontStyle: 'italic' }}>
-                        No active jobs — click <strong style={{ color: '#22c55e' }}>+ Submit job</strong>{!hasSubmitted ? ' (or wait a moment, one is starting…)' : ''}
+                        No active jobs — click <strong style={{ color: '#22c55e' }}>+ submit job</strong>{!hasSubmitted ? ' (or wait a moment, one is starting…)' : ''}
                       </td>
                     </tr>
                   )}

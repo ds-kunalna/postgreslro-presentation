@@ -81,11 +81,11 @@ RETURNING *;`;
 const PHASE_ORDER: RacePhase[] = ['ask', 'lock-a', 'skip', 'lock-bc', 'commit'];
 
 const PHASE_META: Record<RacePhase, { label: string; color: string; icon: string }> = {
-  ask:      { label: '1. All workers ask',          color: '#475569', icon: '🔍' },
+  ask:      { label: '1. all workers ask',          color: '#475569', icon: '🔍' },
   'lock-a': { label: '2. Postgres locks for A',     color: '#22c55e', icon: '🔒' },
   skip:     { label: '3. B & C skip locked rows',   color: '#fbbf24', icon: '⏭' },
   'lock-bc':{ label: '4. B & C lock their rows',    color: '#3b82f6', icon: '🔒' },
-  commit:   { label: '5. All three claim — done',   color: '#22c55e', icon: '✅' },
+  commit:   { label: '5. all three claim — done',   color: '#22c55e', icon: '✅' },
 };
 
 const PHASE_EXPLAINER: Record<RacePhase, { headline: string; detail: string }> = {
@@ -391,7 +391,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             animate={{ opacity: 1, x: 0 }}
             style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}
           >
-            The Claim Mechanism
+            the claim mechanism
             <span style={{ fontSize: 12, color: '#fbbf24', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
               · zoom in · Worker ↔ Postgres
             </span>
@@ -410,10 +410,10 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             Step {Math.max(currentStepIdx + 1, 0)} / {RACE_STEPS.length}
           </span>
           {isAtStart
-            ? ctrlBtn('▶ Run Race', runRace, { color: '#fbbf24', primary: true })
+            ? ctrlBtn('▶ run race', runRace, { color: '#fbbf24', primary: true })
             : isAtEnd
-              ? ctrlBtn('↻ Restart', runRace, { color: '#fbbf24', primary: true })
-              : ctrlBtn('Step →', stepForward, { color: '#22c55e', primary: true })
+              ? ctrlBtn('↻ restart', runRace, { color: '#fbbf24', primary: true })
+              : ctrlBtn('step →', stepForward, { color: '#22c55e', primary: true })
           }
           {ctrlBtn('Reset', reset, { color: '#475569', disabled: isAtStart })}
         </div>
@@ -478,7 +478,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             padding: 14,
           }}>
             <div style={{ fontSize: 11, color: '#475569', fontWeight: 600, textTransform: 'uppercase', marginBottom: 10, letterSpacing: '0.05em' }}>
-              Work items queue (in Postgres)
+              work items queue (in Postgres)
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
               {items.map(item => {
@@ -532,7 +532,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             padding: 14,
           }}>
             <div style={{ fontSize: 11, color: '#475569', fontWeight: 600, textTransform: 'uppercase', marginBottom: 10, letterSpacing: '0.05em' }}>
-              Three workers racing
+              three workers racing
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {WORKERS.map((w, i) => {
@@ -670,7 +670,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
               <div ref={logBottomRef} />
               {events.length === 0 && (
                 <div style={{ padding: 20, textAlign: 'center', color: '#e2e8f0', fontSize: 11, fontStyle: 'italic' }}>
-                  Press <kbd style={kbdStyle}>Space</kbd> or click <strong>▶ Run Race</strong> — walk the race one step at a time.
+                  Press <kbd style={kbdStyle}>Space</kbd> or click <strong>▶ run race</strong> — walk the race one step at a time.
                 </div>
               )}
             </div>
@@ -712,11 +712,11 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
           >
             {showSQL ? (
               <>
-                <span>📜 Behind the scenes — the SQL</span>
+                <span>📜 behind the scenes — the SQL</span>
                 <span>✕</span>
               </>
             ) : (
-              <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>SHOW SQL ▸</span>
+              <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>show SQL ▸</span>
             )}
           </button>
           {showSQL && (
@@ -780,10 +780,10 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             ) : (
               <>
                 <div style={{ fontSize: 13, fontWeight: 700, color: '#475569', fontFamily: 'monospace', marginBottom: 3 }}>
-                  The one clever trick
+                  the one clever trick
                 </div>
                 <div style={{ fontSize: 13, color: '#334155', lineHeight: 1.45 }}>
-                  Many workers, one queue. <strong>How does Postgres make sure no two workers grab the same job?</strong> The answer is one SQL clause: <code style={{ background: '#f8fafc', padding: '1px 6px', borderRadius: 3, color: '#fbbf24' }}>FOR UPDATE SKIP LOCKED</code>. Watch three workers race for three jobs — and never collide.
+                  many workers, one queue. <strong>How does Postgres make sure no two workers grab the same job?</strong> The answer is one SQL clause: <code style={{ background: '#f8fafc', padding: '1px 6px', borderRadius: 3, color: '#fbbf24' }}>FOR UPDATE SKIP LOCKED</code>. Watch three workers race for three jobs — and never collide.
                 </div>
               </>
             )}

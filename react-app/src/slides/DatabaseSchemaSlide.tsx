@@ -18,11 +18,11 @@ interface Column {
 }
 
 const ROLE_META: Record<ColRole, { label: string; color: string }> = {
-  identity:  { label: 'Identity',  color: '#475569' },
-  status:    { label: 'Status',    color: '#fbbf24' },
-  claim:     { label: 'Claim',     color: '#f43f5e' },
-  data:      { label: 'Data',      color: '#8b5cf6' },
-  lifecycle: { label: 'Lifecycle', color: '#06b6d4' },
+  identity:  { label: 'identity',  color: '#475569' },
+  status:    { label: 'status',    color: '#fbbf24' },
+  claim:     { label: 'claim',     color: '#f43f5e' },
+  data:      { label: 'data',      color: '#8b5cf6' },
+  lifecycle: { label: 'lifecycle', color: '#06b6d4' },
 };
 
 const ROLE_ORDER: ColRole[] = ['identity', 'status', 'claim', 'data', 'lifecycle'];
@@ -326,7 +326,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
               animate={{ opacity: 1, x: 0 }}
               style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}
             >
-              Database Schema
+              database schema
               <span style={{ fontSize: 12, color: '#06b6d4', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
                 · reference · inside the tables
               </span>
@@ -355,7 +355,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
               onChange={e => setShowTypes(e.target.checked)}
               style={{ accentColor: '#fbbf24' }}
             />
-            Show Postgres types
+            show Postgres types
           </label>
           <label style={{
             display: 'flex', alignItems: 'center', gap: 6, fontSize: 11,
@@ -368,7 +368,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
               onChange={e => setShowAux(e.target.checked)}
               style={{ accentColor: '#f97316' }}
             />
-            Show auxiliary tables
+            show auxiliary tables
           </label>
         </div>
       </div>
@@ -384,7 +384,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
         border: '1px solid #e2e8f0',
       }}>
         <span style={{ fontSize: 11, color: '#475569', fontWeight: 600, textTransform: 'uppercase', marginRight: 8 }}>
-          View row at stage:
+          view row at stage:
         </span>
         {lifecycleStages.map((s, i) => (
           <React.Fragment key={s.label}>
@@ -468,7 +468,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
         flexWrap: 'wrap',
       }}>
         <span style={{ fontSize: 10, color: '#475569', fontFamily: 'monospace', marginRight: 4 }}>
-          Column groups:
+          column groups:
         </span>
         {ROLE_ORDER.map(r => (
           <div key={r} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>

@@ -108,7 +108,7 @@ function App() {
           {!sidebarCollapsed && (
             <div style={{ minWidth: 0 }}>
               <h1 className="sidebar-title">postgres-lro</h1>
-              <span className="sidebar-subtitle">Package Unpacked</span>
+              <span className="sidebar-subtitle">package unpacked</span>
             </div>
           )}
           <button

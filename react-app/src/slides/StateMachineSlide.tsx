@@ -63,15 +63,15 @@ const transitions: Transition[] = [
 interface Action { label: string; technical: string; icon: string; target: string; color: string; desc: string; }
 const availableActions: Record<string, Action[]> = {
   queued: [
-    { label: 'Worker grabs it', technical: 'ClaimWorkItem()',         icon: '🔒', target: 'running',  color: '#3b82f6', desc: 'A worker claims this job and starts processing' },
-    { label: 'Waited too long', technical: 'DEFAULT_LRO_LIFETIME hit', icon: '⏰', target: 'expired',  color: '#f97316', desc: 'The job sat in the queue past its time budget' },
+    { label: 'worker grabs it', technical: 'ClaimWorkItem()',         icon: '🔒', target: 'running',  color: '#3b82f6', desc: 'A worker claims this job and starts processing' },
+    { label: 'waited too long', technical: 'DEFAULT_LRO_LIFETIME hit', icon: '⏰', target: 'expired',  color: '#f97316', desc: 'The job sat in the queue past its time budget' },
   ],
   running: [
-    { label: 'Worker finishes',   technical: 'ReleaseOnSuccess()',     icon: '✅', target: 'done',     color: '#22c55e', desc: 'The job completed successfully' },
-    { label: 'Worker errors',     technical: 'ReleaseOnError()',       icon: '❌', target: 'failed',   color: '#ef4444', desc: 'The worker reported a failure' },
-    { label: 'Client cancels',    technical: 'CancelOperation()',      icon: '🚫', target: 'canceled', color: '#a855f7', desc: 'The client gave up on this job' },
-    { label: 'Worker crashes',    technical: 'claim expires → reclaim',icon: '💥', target: 'queued',   color: '#fbbf24', desc: 'Heartbeats stop, claim expires, job is back up for grabs' },
-    { label: 'Too many retries',  technical: 'MAX_CLAIM_RETRIES hit',  icon: '⚠️', target: 'expired',  color: '#f97316', desc: 'The job crashed too many times — give up' },
+    { label: 'worker finishes',   technical: 'ReleaseOnSuccess()',     icon: '✅', target: 'done',     color: '#22c55e', desc: 'The job completed successfully' },
+    { label: 'worker errors',     technical: 'ReleaseOnError()',       icon: '❌', target: 'failed',   color: '#ef4444', desc: 'The worker reported a failure' },
+    { label: 'client cancels',    technical: 'CancelOperation()',      icon: '🚫', target: 'canceled', color: '#a855f7', desc: 'The client gave up on this job' },
+    { label: 'worker crashes',    technical: 'claim expires → reclaim',icon: '💥', target: 'queued',   color: '#fbbf24', desc: 'Heartbeats stop, claim expires, job is back up for grabs' },
+    { label: 'too many retries',  technical: 'MAX_CLAIM_RETRIES hit',  icon: '⚠️', target: 'expired',  color: '#f97316', desc: 'The job crashed too many times — give up' },
   ],
 };
 
@@ -268,7 +268,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             animate={{ opacity: 1, x: 0 }}
             style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}
           >
-            The States a Job Lives In
+            the states a job lives in
             <span style={{ fontSize: 12, color: '#06b6d4', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
               · zoom in · the status column
             </span>
@@ -296,10 +296,10 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
               onChange={e => setShowTechnical(e.target.checked)}
               style={{ accentColor: '#fbbf24' }}
             />
-            Show technical labels
+            show technical labels
           </label>
-          {ctrlBtn('▶ Walk happy path', walkHappyPath, { color: '#22c55e', primary: true, disabled: happyPathRunning })}
-          {ctrlBtn('↺ Reset', reset, { color: '#475569' })}
+          {ctrlBtn('▶ walk happy path', walkHappyPath, { color: '#22c55e', primary: true, disabled: happyPathRunning })}
+          {ctrlBtn('↺ reset', reset, { color: '#475569' })}
         </div>
       </div>
 
@@ -452,7 +452,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
               padding: 12,
             }}>
               <div style={{ fontSize: 11, color: '#475569', fontWeight: 600, textTransform: 'uppercase', marginBottom: 8, letterSpacing: '0.05em' }}>
-                What can happen next?
+                what can happen next?
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {actions.map(action => (
@@ -500,9 +500,9 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
               textAlign: 'center',
             }}>
               <div style={{ fontSize: 13, color: '#475569', marginBottom: 8 }}>
-                Final state reached
+                final state reached
               </div>
-              {ctrlBtn('↺ Start Over', reset, { color: '#3b82f6', primary: true })}
+              {ctrlBtn('↺ start over', reset, { color: '#3b82f6', primary: true })}
             </div>
           )}
 
@@ -556,7 +556,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
               </AnimatePresence>
               {history.length === 0 && (
                 <div style={{ padding: 16, textAlign: 'center', color: '#e2e8f0', fontSize: 11, fontStyle: 'italic' }}>
-                  Click an action — or press <kbd style={kbdStyle}>H</kbd> for the happy path.
+                  click an action — or press <kbd style={kbdStyle}>H</kbd> for the happy path.
                 </div>
               )}
             </div>
@@ -598,7 +598,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
               fontFamily: 'monospace',
               marginBottom: 2,
             }}>
-              Current state: {currentNode.label}
+              current state: {currentNode.label}
               <span style={{ color: '#475569', fontWeight: 500, marginLeft: 10 }}>
                 · {currentNode.table}
               </span>
@@ -621,7 +621,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
         border: '1px solid #f8fafc',
         borderRadius: 8,
       }}>
-        <span style={{ fontSize: 10, color: '#475569', fontFamily: 'monospace', marginRight: 4 }}>States:</span>
+        <span style={{ fontSize: 10, color: '#475569', fontFamily: 'monospace', marginRight: 4 }}>states:</span>
         {states.map(s => (
           <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
             <span style={{

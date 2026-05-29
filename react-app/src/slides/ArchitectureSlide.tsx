@@ -97,10 +97,10 @@ interface FlowStep {
 const PHASE_ORDER: StepPhase[] = ['submit', 'claim', 'release', 'poll'];
 
 const PHASE_META: Record<StepPhase, { label: string; color: string; icon: string }> = {
-  submit:  { label: 'Submit',          color: '#22c55e', icon: '📥' },
-  claim:   { label: 'Claim & Process', color: '#f43f5e', icon: '🔒' },
-  release: { label: 'Release',         color: '#22c55e', icon: '✅' },
-  poll:    { label: 'Poll & Respond',  color: '#fbbf24', icon: '🔁' },
+  submit:  { label: 'submit',          color: '#22c55e', icon: '📥' },
+  claim:   { label: 'claim & process', color: '#f43f5e', icon: '🔒' },
+  release: { label: 'release',         color: '#22c55e', icon: '✅' },
+  poll:    { label: 'poll & respond',  color: '#fbbf24', icon: '🔁' },
 };
 
 // Plain-English explanations shown to the audience as each phase becomes active.
@@ -153,7 +153,7 @@ const flowSteps: FlowStep[] = [
   // ── Release ───────────────────────────────────────────────────────
   { phase: 'release', delayBefore: 3800, glow: ['worker', 'postgres'], activeArrows: ['release'],
     event: { label: 'Worker → Postgres: ReleaseOnSuccess() writes result', color: '#22c55e', icon: '✅' },
-    particle: { path: releasePath, color: '#22c55e', label: 'Release', duration: 2500 } },
+    particle: { path: releasePath, color: '#22c55e', label: 'release', duration: 2500 } },
   { phase: 'release', delayBefore: 2800, glow: ['postgres'],
     event: { label: 'Item moved: workitems_active → workitems_inactive', color: '#06b6d4', icon: '📦' } },
 
@@ -207,7 +207,7 @@ interface Scenario {
 const SCENARIOS: Record<string, Scenario> = {
   'worker-crashes': {
     name: 'worker-crashes',
-    label: 'What if the worker crashes?',
+    label: 'what if the worker crashes?',
     icon: '🔥',
     headline: 'A crashed worker doesn\'t lose the job. Another worker picks it up.',
     detail: 'Workers must send heartbeats to keep their claim alive. If a worker dies, its claim expires and the job is back up for grabs — no manual recovery needed.',
@@ -231,7 +231,7 @@ const SCENARIOS: Record<string, Scenario> = {
   },
   'workers-race': {
     name: 'workers-race',
-    label: 'What if two workers grab the same job?',
+    label: 'what if two workers grab the same job?',
     icon: '🏁',
     headline: 'Postgres makes sure only one worker wins each job. No duplicates, ever.',
     detail: 'SELECT … FOR UPDATE SKIP LOCKED tells Postgres: "give me an unlocked row, and skip any row another worker is already looking at." Race-free, by the database.',
@@ -249,7 +249,7 @@ const SCENARIOS: Record<string, Scenario> = {
   },
   'cache-hit': {
     name: 'cache-hit',
-    label: 'What if the client submits the same request twice?',
+    label: 'what if the client submits the same request twice?',
     icon: '🪞',
     headline: 'Duplicate requests are deduplicated — the second call gets the same handle as the first.',
     detail: 'Each request has a cache key (typically a hash of its inputs). If a job for that key already exists, postgres-lro returns the existing Operation handle instead of starting a second job. Safe to retry. No double-billing, no double-work.',
@@ -276,7 +276,7 @@ const SCENARIOS: Record<string, Scenario> = {
   },
   'client-disconnects': {
     name: 'client-disconnects',
-    label: 'What if the client disconnects?',
+    label: 'what if the client disconnects?',
     icon: '💤',
     headline: 'The result is durable. It waits in Postgres until the client comes back.',
     detail: 'Once a job\'s result is written to the database, it doesn\'t care if the client is online, offline, or on vacation. Whenever they poll — minutes, hours, or days later — the result is right there.',
@@ -608,7 +608,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
     clearState();
     activeStepsRef.current = flowSteps;
     setScenarioName(null);
-    // Set the prior-step index so subsequent Step → continues correctly.
+    // Set the prior-step index so subsequent step → continues correctly.
     currentStepIdxRef.current = firstIdx - 1;
     setCurrentStepIdx(firstIdx - 1);
     fireStep(firstIdx);
@@ -734,7 +734,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             animate={{ opacity: 1, x: 0 }}
             style={{ fontSize: 26, fontWeight: 800, color: '#0f172a', margin: 0 }}
           >
-            Architecture Overview
+            architecture overview
             <span style={{ fontSize: 12, color: '#475569', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
               · the big picture
             </span>
@@ -752,10 +752,10 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             {Math.max(currentStepIdx + 1, 0)} / {activeSteps.length}
           </span>
           {isAtStart
-            ? ctrlBtn('▶ Run Flow', runAll, { color: '#22c55e', primary: true })
+            ? ctrlBtn('▶ run flow', runAll, { color: '#22c55e', primary: true })
             : isAtEnd
-              ? ctrlBtn('↻ Restart', runAll, { color: '#22c55e', primary: true })
-              : ctrlBtn('Step →', stepForward, { color: '#22c55e', primary: true })
+              ? ctrlBtn('↻ restart', runAll, { color: '#22c55e', primary: true })
+              : ctrlBtn('step →', stepForward, { color: '#22c55e', primary: true })
           }
           {ctrlBtn('Reset', reset, { color: '#475569', disabled: isAtStart })}
         </div>
@@ -967,7 +967,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             <div ref={logBottomRef} />
             {events.length === 0 && (
               <div style={{ padding: 20, textAlign: 'center', color: '#94a3b8', fontSize: 13, fontStyle: 'italic' }}>
-                Click "Run Flow" or "Step →" to walk through the architecture
+                Click "Run Flow" or "step →" to walk through the architecture
               </div>
             )}
           </div>
@@ -1005,7 +1005,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                   fontFamily: 'monospace',
                   marginBottom: 4,
                 }}>
-                  Scenario — {scenario.label}
+                  scenario — {scenario.label}
                 </div>
                 <div style={{ fontSize: 15, color: '#0f172a', lineHeight: 1.4 }}>
                   {scenario.headline}
@@ -1035,7 +1035,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             ) : (
               <>
                 <div style={{ fontSize: 14, fontWeight: 700, color: '#475569', fontFamily: 'monospace', marginBottom: 4 }}>
-                  How it works
+                  how it works
                 </div>
                 <div style={{ fontSize: 14, color: '#334155', lineHeight: 1.45 }}>
                   Long-running jobs (seconds to hours) can't block a gRPC call.
@@ -1043,7 +1043,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                   race to claim it, and gives the client a handle to come back for the result.
                 </div>
                 <div style={{ fontSize: 12, color: '#475569', marginTop: 4 }}>
-                  Press <kbd style={kbdStyle}>Space</kbd> or click <strong>▶ Run Flow</strong> — or jump straight to a phase above, or try a "what if?" scenario below.
+                  Press <kbd style={kbdStyle}>Space</kbd> or click <strong>▶ run flow</strong> — or jump straight to a phase above, or try a "what if?" scenario below.
                 </div>
               </>
             )}
@@ -1063,7 +1063,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                 fontWeight: 700,
                 fontFamily: 'monospace',
               }}
-            >← Back to main flow</button>
+            >← back to main flow</button>
           )}
         </motion.div>
       </AnimatePresence>
