@@ -866,7 +866,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             <StaticArrow x1={310} y1={102} x2={310} y2={153} label="" delay={0.45} color="#3b82f6" active={isArrowActive('handler-service')} />
             <StaticArrow x1={310} y1={232} x2={310} y2={278} label="" delay={0.5} color="#8b5cf6" active={isArrowActive('service-repo')} />
             <StaticArrow x1={392} y1={318} x2={498} y2={300} label="SQL" delay={0.55} color="#f97316" active={isArrowActive('repo-postgres')} />
-            <StaticArrow x1={740} y1={170} x2={592} y2={252} label="ClaimWorkItem (SELECT … FOR UPDATE SKIP LOCKED)" delay={0.6} color="#f43f5e" active={isArrowActive('claim')} />
+            <StaticArrow x1={740} y1={170} x2={592} y2={252} label="ClaimWorkItem" delay={0.6} color="#f43f5e" active={isArrowActive('claim')} />
             <StaticArrow x1={740} y1={220} x2={682} y2={300} label="Release" delay={0.65} color="#22c55e" active={isArrowActive('release')} />
 
             {particles.map(p => (
