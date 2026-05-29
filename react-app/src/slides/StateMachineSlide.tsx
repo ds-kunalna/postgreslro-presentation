@@ -98,10 +98,10 @@ const kbdStyle: React.CSSProperties = {
   margin: '0 2px',
   fontSize: 10,
   fontFamily: 'monospace',
-  background: '#1e293b',
-  border: '1px solid #334155',
+  background: '#f8fafc',
+  border: '1px solid #e2e8f0',
   borderRadius: 3,
-  color: '#cbd5e1',
+  color: '#334155',
 };
 
 export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) => {
@@ -241,9 +241,9 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
       style={{
         padding: '7px 14px',
         borderRadius: 8,
-        border: `2px solid ${opts.disabled ? '#334155' : (opts.color || '#64748b')}`,
-        background: opts.disabled ? '#1e293b' : opts.primary ? `${opts.color || '#22c55e'}20` : 'transparent',
-        color: opts.disabled ? '#475569' : (opts.color || '#cbd5e1'),
+        border: `2px solid ${opts.disabled ? '#e2e8f0' : (opts.color || '#64748b')}`,
+        background: opts.disabled ? '#f8fafc' : opts.primary ? `${opts.color || '#22c55e'}20` : 'transparent',
+        color: opts.disabled ? '#475569' : (opts.color || '#334155'),
         cursor: opts.disabled ? 'not-allowed' : 'pointer',
         fontSize: 12,
         fontWeight: 700,
@@ -266,7 +266,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
           <motion.h2
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
-            style={{ fontSize: 24, fontWeight: 700, color: '#e2e8f0', margin: 0 }}
+            style={{ fontSize: 24, fontWeight: 700, color: '#0f172a', margin: 0 }}
           >
             The States a Job Lives In
             <span style={{ fontSize: 12, color: '#06b6d4', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
@@ -287,8 +287,8 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
           </span>
           <label style={{
             display: 'flex', alignItems: 'center', gap: 6, fontSize: 11,
-            color: '#94a3b8', cursor: 'pointer', fontFamily: 'monospace',
-            padding: '5px 10px', border: '1px solid #334155', borderRadius: 6,
+            color: '#64748b', cursor: 'pointer', fontFamily: 'monospace',
+            padding: '5px 10px', border: '1px solid #e2e8f0', borderRadius: 6,
           }}>
             <input
               type="checkbox"
@@ -299,7 +299,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             Show technical labels
           </label>
           {ctrlBtn('▶ Walk happy path', walkHappyPath, { color: '#22c55e', primary: true, disabled: happyPathRunning })}
-          {ctrlBtn('↺ Reset', reset, { color: '#94a3b8' })}
+          {ctrlBtn('↺ Reset', reset, { color: '#64748b' })}
         </div>
       </div>
 
@@ -344,11 +344,11 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                   <defs>
                     <marker id={`arr-${i}`} markerWidth="10" markerHeight="10" refX="8" refY="5"
                       orient="auto" markerUnits="strokeWidth">
-                      <polygon points="0,0 10,5 0,10" fill={isActive ? '#e2e8f0' : '#475569'} />
+                      <polygon points="0,0 10,5 0,10" fill={isActive ? '#0f172a' : '#475569'} />
                     </marker>
                   </defs>
                   <path d={path} fill="none"
-                    stroke={isActive ? '#e2e8f0' : '#475569'}
+                    stroke={isActive ? '#0f172a' : '#475569'}
                     strokeWidth={isActive ? 3 : 2}
                     strokeDasharray={isActive ? '0' : '5 4'}
                     markerEnd={`url(#arr-${i})`}
@@ -366,7 +366,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                   )}
                   {labelText.split('\n').map((line, li) => (
                     <text key={li} x={labelX} y={labelY + li * 13} textAnchor="middle"
-                      fill={isActive ? '#e2e8f0' : '#94a3b8'}
+                      fill={isActive ? '#0f172a' : '#64748b'}
                       fontSize="12" fontFamily="monospace"
                       fontWeight={isActive ? 700 : 500}
                       style={{ transition: 'fill 0.3s' }}>
@@ -424,7 +424,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                       <rect x={state.x - 22} y={state.y - 44} width={44} height={18}
                         rx="4" fill={state.color} />
                       <text x={state.x} y={state.y - 31} textAnchor="middle"
-                        fill="#0f172a" fontSize="10" fontWeight="700" fontFamily="monospace">
+                        fill="#ffffff" fontSize="10" fontWeight="700" fontFamily="monospace">
                         HERE
                       </text>
                     </motion.g>
@@ -446,9 +446,9 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
           {/* Actions */}
           {actions.length > 0 ? (
             <div style={{
-              background: '#1e293b',
+              background: '#f8fafc',
               borderRadius: 10,
-              border: '1px solid #334155',
+              border: '1px solid #e2e8f0',
               padding: 12,
             }}>
               <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', marginBottom: 8, letterSpacing: '0.05em' }}>
@@ -493,9 +493,9 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             </div>
           ) : (
             <div style={{
-              background: '#1e293b',
+              background: '#f8fafc',
               borderRadius: 10,
-              border: '1px solid #334155',
+              border: '1px solid #e2e8f0',
               padding: 16,
               textAlign: 'center',
             }}>
@@ -509,9 +509,9 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
           {/* Transition history */}
           <div style={{
             flex: 1,
-            background: '#0f172a',
+            background: '#ffffff',
             borderRadius: 10,
-            border: '1px solid #334155',
+            border: '1px solid #e2e8f0',
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
@@ -519,7 +519,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
           }}>
             <div style={{
               padding: '8px 12px',
-              borderBottom: '1px solid #334155',
+              borderBottom: '1px solid #e2e8f0',
               fontSize: 11,
               color: '#64748b',
               fontWeight: 600,
@@ -536,16 +536,16 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                     animate={{ opacity: 1, height: 'auto' }}
                     style={{
                       padding: '6px 12px',
-                      borderBottom: '1px solid #1e293b',
+                      borderBottom: '1px solid #f8fafc',
                       fontSize: 11,
                     }}
                   >
                     <span style={{ fontSize: 13 }}>{h.icon}</span>
-                    <span style={{ color: stateMap[h.from]?.color || '#94a3b8', fontWeight: 700, fontFamily: 'monospace', marginLeft: 6 }}>
+                    <span style={{ color: stateMap[h.from]?.color || '#64748b', fontWeight: 700, fontFamily: 'monospace', marginLeft: 6 }}>
                       {h.from}
                     </span>
                     <span style={{ color: '#475569', margin: '0 6px' }}>→</span>
-                    <span style={{ color: stateMap[h.to]?.color || '#94a3b8', fontWeight: 700, fontFamily: 'monospace' }}>
+                    <span style={{ color: stateMap[h.to]?.color || '#64748b', fontWeight: 700, fontFamily: 'monospace' }}>
                       {h.to}
                     </span>
                     <div style={{ fontSize: 10, color: '#64748b', marginLeft: 26, marginTop: 1 }}>
@@ -555,7 +555,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                 ))}
               </AnimatePresence>
               {history.length === 0 && (
-                <div style={{ padding: 16, textAlign: 'center', color: '#334155', fontSize: 11, fontStyle: 'italic' }}>
+                <div style={{ padding: 16, textAlign: 'center', color: '#e2e8f0', fontSize: 11, fontStyle: 'italic' }}>
                   Click an action — or press <kbd style={kbdStyle}>H</kbd> for the happy path.
                 </div>
               )}
@@ -603,7 +603,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                 · {currentNode.table}
               </span>
             </div>
-            <div style={{ fontSize: 14, color: '#e2e8f0', lineHeight: 1.4 }}>
+            <div style={{ fontSize: 14, color: '#0f172a', lineHeight: 1.4 }}>
               {currentNode.description}
             </div>
           </div>
@@ -617,8 +617,8 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
         alignItems: 'center',
         flexWrap: 'wrap',
         padding: '6px 12px',
-        background: '#0f172a',
-        border: '1px solid #1e293b',
+        background: '#ffffff',
+        border: '1px solid #f8fafc',
         borderRadius: 8,
       }}>
         <span style={{ fontSize: 10, color: '#64748b', fontFamily: 'monospace', marginRight: 4 }}>States:</span>
@@ -629,7 +629,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
               background: `${s.color}30`,
               border: `1.5px solid ${s.color}`,
             }} />
-            <span style={{ fontSize: 10, color: '#cbd5e1', fontFamily: 'monospace' }}>{s.label}</span>
+            <span style={{ fontSize: 10, color: '#334155', fontFamily: 'monospace' }}>{s.label}</span>
           </div>
         ))}
         <span style={{ marginLeft: 'auto', fontSize: 10, color: '#475569', fontFamily: 'monospace' }} title="Keyboard shortcuts">
