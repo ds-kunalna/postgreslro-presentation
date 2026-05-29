@@ -15,4 +15,6 @@ export interface WorkItem {
 
 export interface SlideProps {
   isActive: boolean;
+  /** Navigate to another slide by index or by slide title (case-insensitive substring match). */
+  goToSlide?: (target: number | string) => void;
 }

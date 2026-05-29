@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SlideProps } from '../types';
+import { ArchitectureMini } from '../components/ArchitectureMini';
 
 // ─── State positions ─────────────────────────────────────────────────
 
@@ -10,50 +11,75 @@ interface StateNode {
   x: number;
   y: number;
   color: string;
+  /** Plain-English, audience-facing description shown in the explainer card */
   description: string;
+  /** Where this status lives in the schema — gives the audience an anchor */
+  table: string;
   terminal: boolean;
 }
 
 interface Transition {
   from: string;
   to: string;
+  /** Plain-English label shown by default ("Worker grabs it") */
   label: string;
+  /** Technical Go-API label shown when "Show technical" is toggled on */
+  technical: string;
   curved?: number;
 }
 
 const states: StateNode[] = [
-  { id: 'queued', label: 'QUEUED', x: 140, y: 180, color: '#fbbf24', description: 'Work item inserted, waiting for a worker to claim it', terminal: false },
-  { id: 'running', label: 'RUNNING', x: 420, y: 180, color: '#3b82f6', description: 'Claimed by a worker, actively being processed with periodic heartbeats', terminal: false },
-  { id: 'done', label: 'DONE', x: 700, y: 80, color: '#22c55e', description: 'Successfully completed, result stored in output_data', terminal: true },
-  { id: 'failed', label: 'FAILED', x: 700, y: 180, color: '#ef4444', description: 'Worker reported an error, error details stored', terminal: true },
-  { id: 'canceled', label: 'CANCELED', x: 700, y: 280, color: '#a855f7', description: 'Client called CancelOperation() before completion', terminal: true },
-  { id: 'expired', label: 'EXPIRED', x: 420, y: 330, color: '#f97316', description: 'Exceeded MAX_CLAIM_RETRIES or DEFAULT_LRO_LIFETIME', terminal: true },
+  { id: 'queued',   label: 'QUEUED',   x: 140, y: 180, color: '#fbbf24', terminal: false,
+    description: 'The job is waiting in line. No worker has picked it up yet.',
+    table: 'lives in workitems_active' },
+  { id: 'running',  label: 'RUNNING',  x: 420, y: 180, color: '#3b82f6', terminal: false,
+    description: 'A worker has grabbed this job and is processing it. Heartbeats keep the claim alive.',
+    table: 'lives in workitems_active' },
+  { id: 'done',     label: 'DONE',     x: 700, y: 80,  color: '#22c55e', terminal: true,
+    description: 'The job finished successfully. The result is stored — the client can poll for it.',
+    table: 'moved to workitems_inactive' },
+  { id: 'failed',   label: 'FAILED',   x: 700, y: 180, color: '#ef4444', terminal: true,
+    description: 'The worker reported an error. The error details are stored; the client can read them.',
+    table: 'moved to workitems_inactive' },
+  { id: 'canceled', label: 'CANCELED', x: 700, y: 280, color: '#a855f7', terminal: true,
+    description: 'The client gave up on the job and canceled it before completion.',
+    table: 'moved to workitems_inactive' },
+  { id: 'expired',  label: 'EXPIRED',  x: 420, y: 330, color: '#f97316', terminal: true,
+    description: 'The job exceeded its retry limit or its overall time budget. It will not run again.',
+    table: 'moved to workitems_inactive' },
 ];
 
 const transitions: Transition[] = [
-  { from: 'queued', to: 'running', label: 'ClaimWorkItem()' },
-  { from: 'running', to: 'done', label: 'ReleaseOnSuccess()' },
-  { from: 'running', to: 'failed', label: 'ReleaseOnError()' },
-  { from: 'running', to: 'canceled', label: 'CancelOperation()' },
-  { from: 'running', to: 'queued', label: 'Claim expires', curved: -70 },
-  { from: 'running', to: 'expired', label: 'Max retries' },
-  { from: 'queued', to: 'expired', label: 'Lifetime exceeded', curved: 50 },
+  { from: 'queued',  to: 'running',  label: 'worker grabs it',   technical: 'ClaimWorkItem()' },
+  { from: 'running', to: 'done',     label: 'worker finishes',    technical: 'ReleaseOnSuccess()' },
+  { from: 'running', to: 'failed',   label: 'worker errors',      technical: 'ReleaseOnError()' },
+  { from: 'running', to: 'canceled', label: 'client cancels',     technical: 'CancelOperation()' },
+  { from: 'running', to: 'queued',   label: 'worker crashes →\nre-queued', technical: 'claim expires', curved: -70 },
+  { from: 'running', to: 'expired',  label: 'too many retries',   technical: 'MAX_CLAIM_RETRIES hit' },
+  { from: 'queued',  to: 'expired',  label: 'waited too long',    technical: 'DEFAULT_LRO_LIFETIME hit', curved: 50 },
 ];
 
-// Actions the user can trigger from each state
-const availableActions: Record<string, { label: string; icon: string; target: string; color: string; desc: string }[]> = {
+// Actions available from each non-terminal state.
+interface Action { label: string; technical: string; icon: string; target: string; color: string; desc: string; }
+const availableActions: Record<string, Action[]> = {
   queued: [
-    { label: 'Claim', icon: '🔒', target: 'running', color: '#3b82f6', desc: 'Worker claims this item' },
-    { label: 'Expire', icon: '⏰', target: 'expired', color: '#f97316', desc: 'Lifetime exceeded' },
+    { label: 'Worker grabs it', technical: 'ClaimWorkItem()',         icon: '🔒', target: 'running',  color: '#3b82f6', desc: 'A worker claims this job and starts processing' },
+    { label: 'Waited too long', technical: 'DEFAULT_LRO_LIFETIME hit', icon: '⏰', target: 'expired',  color: '#f97316', desc: 'The job sat in the queue past its time budget' },
   ],
   running: [
-    { label: 'Complete', icon: '✅', target: 'done', color: '#22c55e', desc: 'Task succeeds' },
-    { label: 'Fail', icon: '❌', target: 'failed', color: '#ef4444', desc: 'Task errors' },
-    { label: 'Cancel', icon: '🚫', target: 'canceled', color: '#a855f7', desc: 'Client cancels' },
-    { label: 'Crash', icon: '💥', target: 'queued', color: '#fbbf24', desc: 'Claim expires → reclaim' },
-    { label: 'Exhaust', icon: '⚠️', target: 'expired', color: '#f97316', desc: 'Max retries hit' },
+    { label: 'Worker finishes',   technical: 'ReleaseOnSuccess()',     icon: '✅', target: 'done',     color: '#22c55e', desc: 'The job completed successfully' },
+    { label: 'Worker errors',     technical: 'ReleaseOnError()',       icon: '❌', target: 'failed',   color: '#ef4444', desc: 'The worker reported a failure' },
+    { label: 'Client cancels',    technical: 'CancelOperation()',      icon: '🚫', target: 'canceled', color: '#a855f7', desc: 'The client gave up on this job' },
+    { label: 'Worker crashes',    technical: 'claim expires → reclaim',icon: '💥', target: 'queued',   color: '#fbbf24', desc: 'Heartbeats stop, claim expires, job is back up for grabs' },
+    { label: 'Too many retries',  technical: 'MAX_CLAIM_RETRIES hit',  icon: '⚠️', target: 'expired',  color: '#f97316', desc: 'The job crashed too many times — give up' },
   ],
 };
+
+// The "happy path" the audience expects to see first: queued → running → done.
+const HAPPY_PATH = [
+  { from: 'queued',  to: 'running', actionLabel: 'Worker grabs it',   icon: '🔒', color: '#3b82f6' },
+  { from: 'running', to: 'done',    actionLabel: 'Worker finishes',   icon: '✅', color: '#22c55e' },
+] as const;
 
 interface HistoryEntry {
   id: number;
@@ -66,17 +92,41 @@ interface HistoryEntry {
 
 let historyId = 0;
 
-export const StateMachineSlide: React.FC<SlideProps> = ({ isActive }) => {
+const kbdStyle: React.CSSProperties = {
+  display: 'inline-block',
+  padding: '1px 5px',
+  margin: '0 2px',
+  fontSize: 10,
+  fontFamily: 'monospace',
+  background: '#1e293b',
+  border: '1px solid #334155',
+  borderRadius: 3,
+  color: '#cbd5e1',
+};
+
+export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) => {
   const [currentState, setCurrentState] = useState('queued');
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [animatingTransition, setAnimatingTransition] = useState<string | null>(null);
   const [transitionCount, setTransitionCount] = useState(0);
+  const [showTechnical, setShowTechnical] = useState(false);
+  const [happyPathRunning, setHappyPathRunning] = useState(false);
+  const [zoomPulse, setZoomPulse] = useState(true);
 
   const stateMap = Object.fromEntries(states.map(s => [s.id, s]));
   const currentNode = stateMap[currentState];
   const actions = availableActions[currentState] || [];
 
-  const handleAction = (action: typeof actions[0]) => {
+  const happyPathTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearTimer = () => {
+    if (happyPathTimer.current) {
+      clearTimeout(happyPathTimer.current);
+      happyPathTimer.current = null;
+    }
+  };
+
+  const handleAction = useCallback((action: { label: string; target: string; icon: string; color: string }) => {
+    if (animatingTransition) return;
     historyId++;
     setHistory(prev => [...prev.slice(-10), {
       id: historyId,
@@ -93,68 +143,176 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive }) => {
       setCurrentState(action.target);
       setAnimatingTransition(null);
     }, 1200);
-  };
+  }, [currentState, animatingTransition]);
 
-  const reset = () => {
+  const reset = useCallback(() => {
+    clearTimer();
+    setHappyPathRunning(false);
     setCurrentState('queued');
     setHistory([]);
     setAnimatingTransition(null);
     setTransitionCount(0);
     historyId = 0;
-  };
+  }, []);
+
+  // Walk the happy path automatically: queued → running → done
+  const walkHappyPath = useCallback(() => {
+    clearTimer();
+    reset();
+    setHappyPathRunning(true);
+    // Fire each step on a timer; transitions take 1.2s themselves
+    let cursorState = 'queued';
+    const fireStep = (i: number) => {
+      if (i >= HAPPY_PATH.length) {
+        setHappyPathRunning(false);
+        return;
+      }
+      const step = HAPPY_PATH[i];
+      historyId++;
+      setHistory(prev => [...prev, {
+        id: historyId, from: cursorState, to: step.to,
+        action: step.actionLabel, icon: step.icon, color: step.color,
+      }]);
+      setAnimatingTransition(`${cursorState}-${step.to}`);
+      setTransitionCount(prev => prev + 1);
+      happyPathTimer.current = setTimeout(() => {
+        setCurrentState(step.to);
+        setAnimatingTransition(null);
+        cursorState = step.to;
+        happyPathTimer.current = setTimeout(() => fireStep(i + 1), 700);
+      }, 1300);
+    };
+    happyPathTimer.current = setTimeout(() => fireStep(0), 300);
+  }, [reset]);
+
+  // Keyboard shortcuts (capture, so they win against App's slide-nav)
+  useEffect(() => {
+    if (!isActive) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      const key = e.key;
+      // H = walk happy path
+      if (key === 'h' || key === 'H') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        walkHappyPath();
+        return;
+      }
+      // R = reset
+      if (key === 'r' || key === 'R') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        reset();
+        return;
+      }
+      // Esc = reset
+      if (key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        reset();
+        return;
+      }
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true } as any);
+  }, [isActive, walkHappyPath, reset]);
 
   useEffect(() => {
     if (!isActive) reset();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive, reset]);
+
+  // Zoom-in cue: pulse the mini-architecture for ~1.6s on slide enter
+  useEffect(() => {
+    if (!isActive) return;
+    setZoomPulse(true);
+    const t = setTimeout(() => setZoomPulse(false), 1600);
+    return () => clearTimeout(t);
   }, [isActive]);
 
   if (!isActive) return null;
+
+  const ctrlBtn = (label: string, onClick: () => void, opts: { color?: string; disabled?: boolean; primary?: boolean } = {}) => (
+    <motion.button
+      whileHover={opts.disabled ? undefined : { scale: 1.05 }}
+      whileTap={opts.disabled ? undefined : { scale: 0.95 }}
+      onClick={onClick}
+      disabled={opts.disabled}
+      style={{
+        padding: '7px 14px',
+        borderRadius: 8,
+        border: `2px solid ${opts.disabled ? '#334155' : (opts.color || '#64748b')}`,
+        background: opts.disabled ? '#1e293b' : opts.primary ? `${opts.color || '#22c55e'}20` : 'transparent',
+        color: opts.disabled ? '#475569' : (opts.color || '#cbd5e1'),
+        cursor: opts.disabled ? 'not-allowed' : 'pointer',
+        fontSize: 12,
+        fontWeight: 700,
+        fontFamily: 'monospace',
+      }}
+    >{label}</motion.button>
+  );
 
   return (
     <div style={{
       display: 'flex',
       flexDirection: 'column',
       height: '100%',
-      padding: '30px 40px',
-      gap: 12,
+      padding: '24px 36px',
+      gap: 10,
     }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <motion.h2
-          initial={{ opacity: 0, x: -30 }}
-          animate={{ opacity: 1, x: 0 }}
-          style={{ fontSize: 30, fontWeight: 700, color: '#e2e8f0', margin: 0 }}
-        >
-          Status State Machine
-        </motion.h2>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+          <motion.h2
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            style={{ fontSize: 24, fontWeight: 700, color: '#e2e8f0', margin: 0 }}
+          >
+            The States a Job Lives In
+            <span style={{ fontSize: 12, color: '#06b6d4', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
+              · zoom in · the status column
+            </span>
+          </motion.h2>
+          <ArchitectureMini
+            highlight={['postgres']}
+            pulse={zoomPulse}
+            onClick={goToSlide ? () => goToSlide('Architecture') : undefined}
+            caption="you are here"
+            subcaption="inside Postgres"
+          />
+        </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <span style={{ fontSize: 12, color: '#475569', fontFamily: 'monospace' }}>
+          <span style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace', marginRight: 4 }}>
             transitions: {transitionCount}
           </span>
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={reset}
-            style={{
-              padding: '6px 14px',
-              borderRadius: 6,
-              border: '1px solid #334155',
-              background: '#1e293b',
-              color: '#94a3b8',
-              cursor: 'pointer',
-              fontSize: 12,
-              fontWeight: 600,
-            }}
-          >
-            Reset
-          </motion.button>
+          <label style={{
+            display: 'flex', alignItems: 'center', gap: 6, fontSize: 11,
+            color: '#94a3b8', cursor: 'pointer', fontFamily: 'monospace',
+            padding: '5px 10px', border: '1px solid #334155', borderRadius: 6,
+          }}>
+            <input
+              type="checkbox"
+              checked={showTechnical}
+              onChange={e => setShowTechnical(e.target.checked)}
+              style={{ accentColor: '#fbbf24' }}
+            />
+            Show technical labels
+          </label>
+          {ctrlBtn('▶ Walk happy path', walkHappyPath, { color: '#22c55e', primary: true, disabled: happyPathRunning })}
+          {ctrlBtn('↺ Reset', reset, { color: '#94a3b8' })}
         </div>
       </div>
 
-      <div style={{ flex: 1, display: 'flex', gap: 16, minHeight: 0 }}>
+      <div style={{ flex: 1, display: 'flex', gap: 14, minHeight: 0 }}>
         {/* SVG State Machine */}
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-          <svg width="820" height="380" viewBox="0 0 820 380">
+        <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 0 }}>
+          <svg
+            width="100%"
+            height="100%"
+            viewBox="0 0 820 380"
+            preserveAspectRatio="xMidYMid meet"
+            style={{ maxHeight: '100%' }}
+          >
             {/* Transitions */}
             {transitions.map((t, i) => {
               const from = stateMap[t.from];
@@ -179,25 +337,26 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive }) => {
                 : `M ${sx} ${sy} L ${ex} ${ey}`;
               const labelX = t.curved ? midX + (t.curved * -uy * 0.4) : midX;
               const labelY = t.curved ? midY + (t.curved * ux * 0.4) - 10 : midY - 12;
+              const labelText = showTechnical ? t.technical : t.label;
 
               return (
                 <g key={i}>
                   <defs>
-                    <marker id={`arr-${i}`} markerWidth="8" markerHeight="8" refX="7" refY="4"
+                    <marker id={`arr-${i}`} markerWidth="10" markerHeight="10" refX="8" refY="5"
                       orient="auto" markerUnits="strokeWidth">
-                      <polygon points="0,0 8,4 0,8" fill={isActive ? '#e2e8f0' : '#475569'} />
+                      <polygon points="0,0 10,5 0,10" fill={isActive ? '#e2e8f0' : '#475569'} />
                     </marker>
                   </defs>
                   <path d={path} fill="none"
                     stroke={isActive ? '#e2e8f0' : '#475569'}
-                    strokeWidth={isActive ? 2.5 : 1.5}
-                    strokeDasharray={isActive ? '0' : '4 3'}
+                    strokeWidth={isActive ? 3 : 2}
+                    strokeDasharray={isActive ? '0' : '5 4'}
                     markerEnd={`url(#arr-${i})`}
                     style={{ transition: 'stroke 0.3s, stroke-width 0.3s' }}
                   />
                   {isActive && (
                     <motion.circle
-                      r={5}
+                      r={7}
                       fill="#fbbf24"
                       initial={{ offsetDistance: '0%' }}
                       animate={{ offsetDistance: '100%' }}
@@ -205,12 +364,15 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive }) => {
                       transition={{ duration: 1.0 }}
                     />
                   )}
-                  <text x={labelX} y={labelY} textAnchor="middle"
-                    fill={isActive ? '#e2e8f0' : '#64748b'}
-                    fontSize="10" fontFamily="monospace"
-                    style={{ transition: 'fill 0.3s' }}>
-                    {t.label}
-                  </text>
+                  {labelText.split('\n').map((line, li) => (
+                    <text key={li} x={labelX} y={labelY + li * 13} textAnchor="middle"
+                      fill={isActive ? '#e2e8f0' : '#94a3b8'}
+                      fontSize="12" fontFamily="monospace"
+                      fontWeight={isActive ? 700 : 500}
+                      style={{ transition: 'fill 0.3s' }}>
+                      {line}
+                    </text>
+                  ))}
                 </g>
               );
             })}
@@ -224,56 +386,53 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive }) => {
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: 0.1, type: 'spring' }}
                 >
-                  {/* Glow ring for current state */}
                   {isCurrent && (
                     <motion.rect
-                      x={state.x - 56} y={state.y - 30}
-                      width={112} height={60}
+                      x={state.x - 58} y={state.y - 32}
+                      width={116} height={64}
                       rx="16" ry="16"
                       fill="none" stroke={state.color}
                       animate={{
-                        strokeWidth: [1.5, 3, 1.5],
-                        opacity: [0.3, 0.7, 0.3],
+                        strokeWidth: [2, 4.5, 2],
+                        opacity: [0.35, 0.85, 0.35],
                       }}
-                      transition={{ repeat: Infinity, duration: 1.5 }}
+                      transition={{ repeat: Infinity, duration: 1.4 }}
                     />
                   )}
                   <rect
-                    x={state.x - 50} y={state.y - 25}
-                    width={100} height={50}
+                    x={state.x - 52} y={state.y - 27}
+                    width={104} height={54}
                     rx="12" ry="12"
                     fill={isCurrent ? `${state.color}30` : `${state.color}10`}
                     stroke={state.color}
-                    strokeWidth={isCurrent ? 2.5 : 1.5}
+                    strokeWidth={isCurrent ? 3 : 2}
                     style={{ transition: 'fill 0.3s, stroke-width 0.3s' }}
                   />
-                  <circle cx={state.x - 30} cy={state.y} r={4}
+                  <circle cx={state.x - 32} cy={state.y} r={4.5}
                     fill={state.color}
                     opacity={isCurrent ? 1 : 0.5}
                   />
-                  <text x={state.x + 4} y={state.y + 5} textAnchor="middle"
-                    fill={state.color} fontSize="13" fontWeight="700" fontFamily="monospace">
+                  <text x={state.x + 6} y={state.y + 6} textAnchor="middle"
+                    fill={state.color} fontSize="15" fontWeight="700" fontFamily="monospace">
                     {state.label}
                   </text>
-                  {/* "current" badge */}
                   {isCurrent && (
                     <motion.g
                       initial={{ opacity: 0, scale: 0.5 }}
                       animate={{ opacity: 1, scale: 1 }}
                     >
-                      <rect x={state.x - 20} y={state.y - 40} width={40} height={16}
+                      <rect x={state.x - 22} y={state.y - 44} width={44} height={18}
                         rx="4" fill={state.color} />
-                      <text x={state.x} y={state.y - 28} textAnchor="middle"
-                        fill="#0f172a" fontSize="9" fontWeight="700" fontFamily="monospace">
+                      <text x={state.x} y={state.y - 31} textAnchor="middle"
+                        fill="#0f172a" fontSize="10" fontWeight="700" fontFamily="monospace">
                         HERE
                       </text>
                     </motion.g>
                   )}
-                  {/* Terminal badge */}
                   {state.terminal && (
-                    <text x={state.x} y={state.y + 40} textAnchor="middle"
-                      fill="#475569" fontSize="9" fontFamily="monospace">
-                      (terminal)
+                    <text x={state.x} y={state.y + 44} textAnchor="middle"
+                      fill="#475569" fontSize="10" fontFamily="monospace">
+                      (final)
                     </text>
                   )}
                 </motion.g>
@@ -282,31 +441,9 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive }) => {
           </svg>
         </div>
 
-        {/* Right panel: Actions + History */}
-        <div style={{ width: 260, display: 'flex', flexDirection: 'column', gap: 12, flexShrink: 0 }}>
-          {/* Current state info */}
-          <div style={{
-            background: `${currentNode.color}15`,
-            border: `1px solid ${currentNode.color}40`,
-            borderRadius: 10,
-            padding: 14,
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-              <motion.div
-                animate={{ boxShadow: [`0 0 0 0 ${currentNode.color}40`, `0 0 0 6px transparent`] }}
-                transition={{ repeat: Infinity, duration: 1.2 }}
-                style={{ width: 10, height: 10, borderRadius: '50%', background: currentNode.color }}
-              />
-              <span style={{ fontSize: 16, fontWeight: 700, color: currentNode.color, fontFamily: 'monospace' }}>
-                {currentNode.label}
-              </span>
-            </div>
-            <p style={{ fontSize: 12, color: '#94a3b8', lineHeight: 1.5, margin: 0 }}>
-              {currentNode.description}
-            </p>
-          </div>
-
-          {/* Action buttons */}
+        {/* Right panel: actions + history */}
+        <div style={{ width: 280, display: 'flex', flexDirection: 'column', gap: 10, flexShrink: 0, minHeight: 0 }}>
+          {/* Actions */}
           {actions.length > 0 ? (
             <div style={{
               background: '#1e293b',
@@ -315,7 +452,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive }) => {
               padding: 12,
             }}>
               <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', marginBottom: 8, letterSpacing: '0.05em' }}>
-                Trigger Transition
+                What can happen next?
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {actions.map(action => (
@@ -325,6 +462,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive }) => {
                     whileTap={{ scale: 0.98 }}
                     onClick={() => handleAction(action)}
                     disabled={animatingTransition !== null}
+                    title={action.technical}
                     style={{
                       padding: '8px 12px',
                       borderRadius: 8,
@@ -342,10 +480,12 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive }) => {
                       opacity: animatingTransition ? 0.5 : 1,
                     }}
                   >
-                    <span style={{ fontSize: 14 }}>{action.icon}</span>
-                    <div>
+                    <span style={{ fontSize: 16 }}>{action.icon}</span>
+                    <div style={{ flex: 1 }}>
                       <div>{action.label}</div>
-                      <div style={{ fontSize: 10, color: '#64748b', fontWeight: 400 }}>{action.desc}</div>
+                      <div style={{ fontSize: 10, color: '#64748b', fontWeight: 400 }}>
+                        {showTechnical ? action.technical : action.desc}
+                      </div>
                     </div>
                   </motion.button>
                 ))}
@@ -360,26 +500,9 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive }) => {
               textAlign: 'center',
             }}>
               <div style={{ fontSize: 13, color: '#64748b', marginBottom: 8 }}>
-                Terminal state reached
+                Final state reached
               </div>
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={reset}
-                style={{
-                  padding: '8px 16px',
-                  borderRadius: 8,
-                  border: '2px solid #3b82f6',
-                  background: '#3b82f620',
-                  color: '#93c5fd',
-                  cursor: 'pointer',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  fontFamily: 'monospace',
-                }}
-              >
-                ↺ Start Over
-              </motion.button>
+              {ctrlBtn('↺ Start Over', reset, { color: '#3b82f6', primary: true })}
             </div>
           )}
 
@@ -392,6 +515,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive }) => {
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
+            minHeight: 0,
           }}>
             <div style={{
               padding: '8px 12px',
@@ -399,9 +523,9 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive }) => {
               fontSize: 11,
               color: '#64748b',
               fontWeight: 600,
-              textTransform: 'uppercase',
+              fontFamily: 'monospace',
             }}>
-              Transition History
+              📋 Transition history
             </div>
             <div style={{ flex: 1, overflow: 'auto', padding: '4px 0' }}>
               <AnimatePresence>
@@ -416,26 +540,103 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive }) => {
                       fontSize: 11,
                     }}
                   >
-                    <span>{h.icon}</span>
-                    <span style={{ color: stateMap[h.from]?.color || '#94a3b8', fontWeight: 600, fontFamily: 'monospace', marginLeft: 6 }}>
+                    <span style={{ fontSize: 13 }}>{h.icon}</span>
+                    <span style={{ color: stateMap[h.from]?.color || '#94a3b8', fontWeight: 700, fontFamily: 'monospace', marginLeft: 6 }}>
                       {h.from}
                     </span>
                     <span style={{ color: '#475569', margin: '0 6px' }}>→</span>
-                    <span style={{ color: stateMap[h.to]?.color || '#94a3b8', fontWeight: 600, fontFamily: 'monospace' }}>
+                    <span style={{ color: stateMap[h.to]?.color || '#94a3b8', fontWeight: 700, fontFamily: 'monospace' }}>
                       {h.to}
                     </span>
-                    <span style={{ color: '#475569', marginLeft: 6, fontSize: 10 }}>({h.action})</span>
+                    <div style={{ fontSize: 10, color: '#64748b', marginLeft: 26, marginTop: 1 }}>
+                      {h.action}
+                    </div>
                   </motion.div>
                 ))}
               </AnimatePresence>
               {history.length === 0 && (
                 <div style={{ padding: 16, textAlign: 'center', color: '#334155', fontSize: 11, fontStyle: 'italic' }}>
-                  Click an action to transition
+                  Click an action — or press <kbd style={kbdStyle}>H</kbd> for the happy path.
                 </div>
               )}
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Plain-English explainer for the current state */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentState}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.25 }}
+          style={{
+            padding: '10px 16px',
+            background: `${currentNode.color}10`,
+            border: `1.5px solid ${currentNode.color}60`,
+            borderRadius: 10,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
+          }}
+        >
+          <motion.div
+            animate={{ scale: [1, 1.15, 1] }}
+            transition={{ repeat: Infinity, duration: 1.4 }}
+            style={{
+              width: 14, height: 14, borderRadius: '50%',
+              background: currentNode.color, flexShrink: 0,
+            }}
+          />
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{
+              fontSize: 13,
+              fontWeight: 700,
+              color: currentNode.color,
+              fontFamily: 'monospace',
+              marginBottom: 2,
+            }}>
+              Current state: {currentNode.label}
+              <span style={{ color: '#64748b', fontWeight: 500, marginLeft: 10 }}>
+                · {currentNode.table}
+              </span>
+            </div>
+            <div style={{ fontSize: 14, color: '#e2e8f0', lineHeight: 1.4 }}>
+              {currentNode.description}
+            </div>
+          </div>
+        </motion.div>
+      </AnimatePresence>
+
+      {/* Color legend + keyboard hint */}
+      <div style={{
+        display: 'flex',
+        gap: 10,
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        padding: '6px 12px',
+        background: '#0f172a',
+        border: '1px solid #1e293b',
+        borderRadius: 8,
+      }}>
+        <span style={{ fontSize: 10, color: '#64748b', fontFamily: 'monospace', marginRight: 4 }}>States:</span>
+        {states.map(s => (
+          <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <span style={{
+              width: 11, height: 11, borderRadius: 3,
+              background: `${s.color}30`,
+              border: `1.5px solid ${s.color}`,
+            }} />
+            <span style={{ fontSize: 10, color: '#cbd5e1', fontFamily: 'monospace' }}>{s.label}</span>
+          </div>
+        ))}
+        <span style={{ marginLeft: 'auto', fontSize: 10, color: '#475569', fontFamily: 'monospace' }} title="Keyboard shortcuts">
+          <kbd style={kbdStyle}>H</kbd> happy path ·{' '}
+          <kbd style={kbdStyle}>R</kbd> reset ·{' '}
+          <kbd style={kbdStyle}>Esc</kbd> reset
+        </span>
       </div>
     </div>
   );
