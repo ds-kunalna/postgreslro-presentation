@@ -89,11 +89,11 @@ const workerStatusColors: Record<string, string> = {
 };
 
 const workerStatusLabel: Record<string, string> = {
-  idle: 'Idle',
-  claiming: 'Grabbing a job',
-  processing: 'Working',
-  crashed: '💥 Crashed',
-  releasing: 'Finishing',
+  idle: 'idle',
+  claiming: 'grabbing a job',
+  processing: 'working',
+  crashed: '💥 crashed',
+  releasing: 'finishing',
 };
 
 const initialWorkers: SimWorker[] = [
@@ -108,10 +108,10 @@ const kbdStyle: React.CSSProperties = {
   margin: '0 2px',
   fontSize: 10,
   fontFamily: 'monospace',
-  background: '#1e293b',
-  border: '1px solid #334155',
+  background: '#f8fafc',
+  border: '1px solid #e2e8f0',
   borderRadius: 3,
-  color: '#cbd5e1',
+  color: '#334155',
 };
 
 // ─── Component ───────────────────────────────────────────────────────
@@ -473,14 +473,14 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
             <motion.h2
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
-              style={{ fontSize: 24, fontWeight: 700, color: '#e2e8f0', margin: 0 }}
+              style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}
             >
-              Sandbox — try it yourself
+              sandbox — try it yourself
               <span style={{ fontSize: 12, color: '#22c55e', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
                 · zoom out · everything, live
               </span>
             </motion.h2>
-            <div style={{ fontSize: 12, color: '#cbd5e1', marginTop: 3 }}>
+            <div style={{ fontSize: 12, color: '#334155', marginTop: 3 }}>
               You've seen each piece in isolation — now watch them all run together.
             </div>
           </div>
@@ -511,7 +511,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
               fontFamily: 'monospace',
             }}
           >
-            + Submit job
+            + submit job
           </motion.button>
 
           <motion.button
@@ -524,14 +524,14 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
               borderRadius: 8,
               border: '1px solid #3b82f6',
               background: '#3b82f620',
-              color: '#93c5fd',
+              color: '#2563eb',
               cursor: 'pointer',
               fontSize: 12,
               fontWeight: 600,
               fontFamily: 'monospace',
             }}
           >
-            Burst ×3
+            burst ×3
           </motion.button>
 
           <motion.button
@@ -557,7 +557,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
           {/* Speed control */}
           <div style={{
             display: 'flex',
-            border: '1px solid #334155',
+            border: '1px solid #e2e8f0',
             borderRadius: 6,
             overflow: 'hidden',
           }}>
@@ -568,8 +568,8 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                 style={{
                   padding: '6px 10px',
                   border: 'none',
-                  background: simSpeed === s ? '#fbbf2420' : '#1e293b',
-                  color: simSpeed === s ? '#fbbf24' : '#94a3b8',
+                  background: simSpeed === s ? '#fbbf2420' : '#f8fafc',
+                  color: simSpeed === s ? '#fbbf24' : '#475569',
                   cursor: 'pointer',
                   fontSize: 11,
                   fontWeight: 700,
@@ -586,23 +586,23 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
       {/* Stats bar */}
       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
         {[
-          { label: 'Submitted', value: stats.submitted, color: '#94a3b8' },
-          { label: 'In queue', value: activeItems.filter(i => i.status === 'queued').length, color: '#fbbf24' },
-          { label: 'Working', value: activeItems.filter(i => i.status === 'running').length, color: '#3b82f6' },
-          { label: 'Done', value: stats.completed, color: '#22c55e' },
-          { label: 'Crashes', value: stats.crashed, color: '#ef4444' },
+          { label: 'submitted', value: stats.submitted, color: '#475569' },
+          { label: 'in queue', value: activeItems.filter(i => i.status === 'queued').length, color: '#fbbf24' },
+          { label: 'working', value: activeItems.filter(i => i.status === 'running').length, color: '#3b82f6' },
+          { label: 'done', value: stats.completed, color: '#22c55e' },
+          { label: 'crashes', value: stats.crashed, color: '#ef4444' },
         ].map(s => (
           <div key={s.label} style={{
             padding: '5px 12px',
-            background: '#1e293b',
+            background: '#f8fafc',
             borderRadius: 8,
-            border: '1px solid #334155',
+            border: '1px solid #e2e8f0',
             display: 'flex',
             alignItems: 'center',
             gap: 7,
           }}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: s.color }} />
-            <span style={{ fontSize: 11, color: '#64748b' }}>{s.label}</span>
+            <span style={{ fontSize: 11, color: '#475569' }}>{s.label}</span>
             <span style={{ fontSize: 14, fontWeight: 700, color: s.color, fontFamily: 'monospace' }}>{s.value}</span>
           </div>
         ))}
@@ -635,17 +635,17 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
 
       {/* Main layout: workers + tables + logs */}
       <div style={{ flex: 1, display: 'flex', gap: 10, minHeight: 0 }}>
-        {/* Left column: Worker pool */}
+        {/* Left column: worker pool */}
         <div style={{ width: 220, display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0 }}>
           <div style={{
             fontSize: 11,
             fontWeight: 600,
-            color: '#64748b',
+            color: '#475569',
             textTransform: 'uppercase',
             letterSpacing: '0.05em',
             padding: '0 4px',
           }}>
-            Worker pool
+            worker pool
           </div>
           {workers.map(worker => {
             const canCrash = worker.status === 'processing' || worker.status === 'claiming';
@@ -654,7 +654,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                 key={worker.id}
                 layout
                 style={{
-                  background: '#1e293b',
+                  background: '#f8fafc',
                   borderRadius: 10,
                   border: `1.5px solid ${workerStatusColors[worker.status]}50`,
                   padding: 12,
@@ -734,7 +734,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                   <span style={{
                     fontSize: 12,
                     fontFamily: 'monospace',
-                    color: '#cbd5e1',
+                    color: '#334155',
                     fontWeight: 700,
                   }}>
                     {logMode === 'simple' ? worker.label : worker.technical}
@@ -761,7 +761,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                   <div style={{
                     width: '100%',
                     height: 5,
-                    background: '#334155',
+                    background: '#e2e8f0',
                     borderRadius: 2,
                     overflow: 'hidden',
                   }}>
@@ -780,7 +780,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                 {worker.currentItemId && worker.status === 'processing' && (
                   <div style={{
                     fontSize: 10,
-                    color: '#64748b',
+                    color: '#475569',
                     fontFamily: 'monospace',
                     marginTop: 4,
                   }}>
@@ -795,9 +795,9 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
           <div style={{
             marginTop: 'auto',
             padding: 10,
-            background: '#0f172a',
+            background: '#ffffff',
             borderRadius: 8,
-            border: '1px solid #334155',
+            border: '1px solid #e2e8f0',
           }}>
             <div style={{ fontSize: 10, color: '#475569', lineHeight: 1.6 }}>
               Click <span style={{ color: '#ef4444', fontWeight: 700 }}>✕</span> on a working worker to crash it. Its claim will expire, another worker will pick the job up — no work lost.
@@ -810,9 +810,9 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
           {/* Active table */}
           <div style={{
             flex: 1,
-            background: '#1e293b',
+            background: '#f8fafc',
             borderRadius: 10,
-            border: '1px solid #334155',
+            border: '1px solid #e2e8f0',
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
@@ -820,18 +820,18 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
           }}>
             <div style={{
               padding: '8px 14px',
-              background: '#0f172a',
-              borderBottom: '1px solid #334155',
+              background: '#ffffff',
+              borderBottom: '1px solid #e2e8f0',
               display: 'flex',
               alignItems: 'center',
               gap: 6,
               flexShrink: 0,
             }}>
               <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#3b82f6' }} />
-              <span style={{ fontFamily: 'monospace', fontSize: 12, color: '#cbd5e1', fontWeight: 700 }}>
+              <span style={{ fontFamily: 'monospace', fontSize: 12, color: '#334155', fontWeight: 700 }}>
                 workitems_active
               </span>
-              <span style={{ fontSize: 10, color: '#64748b' }}>· jobs not yet complete</span>
+              <span style={{ fontSize: 10, color: '#475569' }}>· jobs not yet complete</span>
               <span style={{ fontFamily: 'monospace', fontSize: 11, color: '#475569', marginLeft: 'auto' }}>
                 {activeItems.length} row{activeItems.length !== 1 ? 's' : ''}
               </span>
@@ -846,13 +846,13 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                         textAlign: 'left',
                         color: '#475569',
                         fontWeight: 500,
-                        borderBottom: '1px solid #334155',
+                        borderBottom: '1px solid #e2e8f0',
                         fontSize: 10,
                         textTransform: 'uppercase',
                         letterSpacing: '0.05em',
                         position: 'sticky',
                         top: 0,
-                        background: '#1e293b',
+                        background: '#f8fafc',
                       }}>
                         {col}
                       </th>
@@ -874,7 +874,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                         exit={{ opacity: 0, x: 30, transition: { duration: 0.3 } }}
                         layout
                       >
-                        <td style={{ padding: '5px 10px', color: '#cbd5e1' }}>{item.shortId}…</td>
+                        <td style={{ padding: '5px 10px', color: '#334155' }}>{item.shortId}…</td>
                         <td style={{ padding: '5px 10px' }}>
                           <span style={{
                             color: statusColors[item.status],
@@ -883,7 +883,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                             {item.status}
                           </span>
                         </td>
-                        <td style={{ padding: '5px 10px', color: item.claimedBy ? '#93c5fd' : '#475569' }}>
+                        <td style={{ padding: '5px 10px', color: item.claimedBy ? '#2563eb' : '#475569' }}>
                           {item.claimedByLabel
                             ? (logMode === 'simple' ? item.claimedByLabel : item.claimedBy)
                             : '—'}
@@ -894,7 +894,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                               <div style={{
                                 width: 60,
                                 height: 5,
-                                background: '#334155',
+                                background: '#e2e8f0',
                                 borderRadius: 2,
                                 overflow: 'hidden',
                               }}>
@@ -906,7 +906,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                                   transition: 'width 0.2s',
                                 }} />
                               </div>
-                              <span style={{ color: '#64748b', fontSize: 10 }}>
+                              <span style={{ color: '#475569', fontSize: 10 }}>
                                 {Math.round(item.progress)}%
                               </span>
                             </div>
@@ -919,8 +919,8 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                   </AnimatePresence>
                   {activeItems.length === 0 && (
                     <tr>
-                      <td colSpan={4} style={{ padding: '16px 10px', textAlign: 'center', color: '#334155', fontStyle: 'italic' }}>
-                        No active jobs — click <strong style={{ color: '#22c55e' }}>+ Submit job</strong>{!hasSubmitted ? ' (or wait a moment, one is starting…)' : ''}
+                      <td colSpan={4} style={{ padding: '16px 10px', textAlign: 'center', color: '#e2e8f0', fontStyle: 'italic' }}>
+                        No active jobs — click <strong style={{ color: '#22c55e' }}>+ submit job</strong>{!hasSubmitted ? ' (or wait a moment, one is starting…)' : ''}
                       </td>
                     </tr>
                   )}
@@ -932,9 +932,9 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
           {/* Inactive table */}
           <div style={{
             flex: 1,
-            background: '#1e293b',
+            background: '#f8fafc',
             borderRadius: 10,
-            border: '1px solid #334155',
+            border: '1px solid #e2e8f0',
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
@@ -942,18 +942,18 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
           }}>
             <div style={{
               padding: '8px 14px',
-              background: '#0f172a',
-              borderBottom: '1px solid #334155',
+              background: '#ffffff',
+              borderBottom: '1px solid #e2e8f0',
               display: 'flex',
               alignItems: 'center',
               gap: 6,
               flexShrink: 0,
             }}>
               <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#22c55e' }} />
-              <span style={{ fontFamily: 'monospace', fontSize: 12, color: '#cbd5e1', fontWeight: 700 }}>
+              <span style={{ fontFamily: 'monospace', fontSize: 12, color: '#334155', fontWeight: 700 }}>
                 workitems_inactive
               </span>
-              <span style={{ fontSize: 10, color: '#64748b' }}>· finished, waiting to be polled</span>
+              <span style={{ fontSize: 10, color: '#475569' }}>· finished, waiting to be polled</span>
               <span style={{ fontFamily: 'monospace', fontSize: 11, color: '#475569', marginLeft: 'auto' }}>
                 {inactiveItems.length} row{inactiveItems.length !== 1 ? 's' : ''}
               </span>
@@ -968,13 +968,13 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                         textAlign: 'left',
                         color: '#475569',
                         fontWeight: 500,
-                        borderBottom: '1px solid #334155',
+                        borderBottom: '1px solid #e2e8f0',
                         fontSize: 10,
                         textTransform: 'uppercase',
                         letterSpacing: '0.05em',
                         position: 'sticky',
                         top: 0,
-                        background: '#1e293b',
+                        background: '#f8fafc',
                       }}>
                         {col}
                       </th>
@@ -995,22 +995,22 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                         }}
                         layout
                       >
-                        <td style={{ padding: '5px 10px', color: '#cbd5e1' }}>{item.shortId}…</td>
+                        <td style={{ padding: '5px 10px', color: '#334155' }}>{item.shortId}…</td>
                         <td style={{ padding: '5px 10px' }}>
                           <span style={{ color: statusColors[item.status], fontWeight: 700 }}>
                             {item.status}
                           </span>
                         </td>
-                        <td style={{ padding: '5px 10px', color: '#93c5fd' }}>
+                        <td style={{ padding: '5px 10px', color: '#2563eb' }}>
                           {logMode === 'simple' ? item.claimedByLabel : item.claimedBy}
                         </td>
-                        <td style={{ padding: '5px 10px', color: '#86efac' }}>{item.result}</td>
+                        <td style={{ padding: '5px 10px', color: '#16a34a' }}>{item.result}</td>
                       </motion.tr>
                     ))}
                   </AnimatePresence>
                   {inactiveItems.length === 0 && (
                     <tr>
-                      <td colSpan={4} style={{ padding: '16px 10px', textAlign: 'center', color: '#334155', fontStyle: 'italic' }}>
+                      <td colSpan={4} style={{ padding: '16px 10px', textAlign: 'center', color: '#e2e8f0', fontStyle: 'italic' }}>
                         Finished jobs land here. Their result is durable — the client can poll for it any time.
                       </td>
                     </tr>
@@ -1024,9 +1024,9 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
         {/* Right: Event log */}
         <div style={{
           width: 300,
-          background: '#0f172a',
+          background: '#ffffff',
           borderRadius: 10,
-          border: '1px solid #334155',
+          border: '1px solid #e2e8f0',
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
@@ -1035,17 +1035,17 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
         }}>
           <div style={{
             padding: '8px 14px',
-            borderBottom: '1px solid #334155',
+            borderBottom: '1px solid #e2e8f0',
             display: 'flex',
             alignItems: 'center',
             gap: 6,
             flexShrink: 0,
           }}>
             <span style={{ fontSize: 12 }}>📋</span>
-            <span style={{ fontSize: 12, fontWeight: 700, color: '#94a3b8', fontFamily: 'monospace' }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: '#475569', fontFamily: 'monospace' }}>
               Event log
             </span>
-            <div style={{ marginLeft: 'auto', display: 'flex', border: '1px solid #334155', borderRadius: 5, overflow: 'hidden' }}>
+            <div style={{ marginLeft: 'auto', display: 'flex', border: '1px solid #e2e8f0', borderRadius: 5, overflow: 'hidden' }}>
               {(['simple', 'technical'] as const).map(m => (
                 <button
                   key={m}
@@ -1053,8 +1053,8 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                   style={{
                     padding: '3px 8px',
                     border: 'none',
-                    background: logMode === m ? '#3b82f620' : '#1e293b',
-                    color: logMode === m ? '#93c5fd' : '#64748b',
+                    background: logMode === m ? '#3b82f620' : '#f8fafc',
+                    color: logMode === m ? '#2563eb' : '#475569',
                     cursor: 'pointer',
                     fontSize: 10,
                     fontWeight: 700,
@@ -1079,7 +1079,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                   animate={{ opacity: 1, x: 0, height: 'auto' }}
                   style={{
                     padding: '5px 12px',
-                    borderBottom: '1px solid #1e293b',
+                    borderBottom: '1px solid #f8fafc',
                     fontSize: 11,
                     lineHeight: 1.5,
                   }}
@@ -1093,7 +1093,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                           {logMode === 'simple' ? log.actorSimple : log.actorTechnical}
                         </span>
                       </div>
-                      <div style={{ color: '#cbd5e1', fontFamily: logMode === 'technical' ? 'monospace' : 'inherit', fontSize: 11, marginTop: 1 }}>
+                      <div style={{ color: '#334155', fontFamily: logMode === 'technical' ? 'monospace' : 'inherit', fontSize: 11, marginTop: 1 }}>
                         {logMode === 'simple' ? log.messageSimple : log.messageTechnical}
                       </div>
                     </div>
@@ -1105,7 +1105,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
               <div style={{
                 padding: 20,
                 textAlign: 'center',
-                color: '#334155',
+                color: '#e2e8f0',
                 fontSize: 11,
                 fontStyle: 'italic',
               }}>

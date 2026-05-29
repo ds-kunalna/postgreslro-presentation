@@ -81,11 +81,11 @@ RETURNING *;`;
 const PHASE_ORDER: RacePhase[] = ['ask', 'lock-a', 'skip', 'lock-bc', 'commit'];
 
 const PHASE_META: Record<RacePhase, { label: string; color: string; icon: string }> = {
-  ask:      { label: '1. All workers ask',          color: '#94a3b8', icon: '🔍' },
+  ask:      { label: '1. all workers ask',          color: '#475569', icon: '🔍' },
   'lock-a': { label: '2. Postgres locks for A',     color: '#22c55e', icon: '🔒' },
   skip:     { label: '3. B & C skip locked rows',   color: '#fbbf24', icon: '⏭' },
   'lock-bc':{ label: '4. B & C lock their rows',    color: '#3b82f6', icon: '🔒' },
-  commit:   { label: '5. All three claim — done',   color: '#22c55e', icon: '✅' },
+  commit:   { label: '5. all three claim — done',   color: '#22c55e', icon: '✅' },
 };
 
 const PHASE_EXPLAINER: Record<RacePhase, { headline: string; detail: string }> = {
@@ -134,7 +134,7 @@ const RACE_STEPS: RaceStep[] = [
     ],
     items: queuedItems(),
     sqlLines: [10, 11, 12, 13, 14, 15, 16],
-    event: { label: 'All 3 workers fire SELECT at the same time — none of them coordinate with each other', color: '#94a3b8', icon: '🔍' },
+    event: { label: 'All 3 workers fire SELECT at the same time — none of them coordinate with each other', color: '#475569', icon: '🔍' },
   },
   // Step 2 — Postgres applies FOR UPDATE: A wins item-001
   {
@@ -210,10 +210,10 @@ const kbdStyle: React.CSSProperties = {
   margin: '0 2px',
   fontSize: 10,
   fontFamily: 'monospace',
-  background: '#1e293b',
-  border: '1px solid #334155',
+  background: '#f8fafc',
+  border: '1px solid #e2e8f0',
   borderRadius: 3,
-  color: '#cbd5e1',
+  color: '#334155',
 };
 
 // ─── Main Slide ─────────────────────────────────────────────────────
@@ -364,9 +364,9 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
       style={{
         padding: '7px 14px',
         borderRadius: 8,
-        border: `2px solid ${opts.disabled ? '#334155' : (opts.color || '#64748b')}`,
-        background: opts.disabled ? '#1e293b' : opts.primary ? `${opts.color || '#fbbf24'}20` : 'transparent',
-        color: opts.disabled ? '#475569' : (opts.color || '#cbd5e1'),
+        border: `2px solid ${opts.disabled ? '#e2e8f0' : (opts.color || '#475569')}`,
+        background: opts.disabled ? '#f8fafc' : opts.primary ? `${opts.color || '#fbbf24'}20` : 'transparent',
+        color: opts.disabled ? '#475569' : (opts.color || '#334155'),
         cursor: opts.disabled ? 'not-allowed' : 'pointer',
         fontSize: 12,
         fontWeight: 700,
@@ -389,9 +389,9 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
           <motion.h2
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
-            style={{ fontSize: 24, fontWeight: 700, color: '#e2e8f0', margin: 0 }}
+            style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}
           >
-            The Claim Mechanism
+            the claim mechanism
             <span style={{ fontSize: 12, color: '#fbbf24', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
               · zoom in · Worker ↔ Postgres
             </span>
@@ -406,16 +406,16 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <span style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace', marginRight: 4 }}>
+          <span style={{ fontSize: 11, color: '#475569', fontFamily: 'monospace', marginRight: 4 }}>
             Step {Math.max(currentStepIdx + 1, 0)} / {RACE_STEPS.length}
           </span>
           {isAtStart
-            ? ctrlBtn('▶ Run Race', runRace, { color: '#fbbf24', primary: true })
+            ? ctrlBtn('▶ run race', runRace, { color: '#fbbf24', primary: true })
             : isAtEnd
-              ? ctrlBtn('↻ Restart', runRace, { color: '#fbbf24', primary: true })
-              : ctrlBtn('Step →', stepForward, { color: '#22c55e', primary: true })
+              ? ctrlBtn('↻ restart', runRace, { color: '#fbbf24', primary: true })
+              : ctrlBtn('step →', stepForward, { color: '#22c55e', primary: true })
           }
-          {ctrlBtn('Reset', reset, { color: '#64748b', disabled: isAtStart })}
+          {ctrlBtn('Reset', reset, { color: '#475569', disabled: isAtStart })}
         </div>
       </div>
 
@@ -426,9 +426,9 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
           const state = phaseState(p);
           const isActive = state === 'active';
           const isDone = state === 'done';
-          const bg = isActive ? `${meta.color}25` : isDone ? `${meta.color}10` : '#1e293b';
-          const border = isActive ? meta.color : isDone ? `${meta.color}60` : '#334155';
-          const textColor = isActive ? meta.color : isDone ? `${meta.color}aa` : '#64748b';
+          const bg = isActive ? `${meta.color}25` : isDone ? `${meta.color}10` : '#f8fafc';
+          const border = isActive ? meta.color : isDone ? `${meta.color}60` : '#e2e8f0';
+          const textColor = isActive ? meta.color : isDone ? `${meta.color}aa` : '#475569';
           return (
             <React.Fragment key={p}>
               <motion.button
@@ -455,7 +455,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                 <span>{meta.label}</span>
               </motion.button>
               {i < PHASE_ORDER.length - 1 && (
-                <span style={{ color: '#334155', fontSize: 13 }}>→</span>
+                <span style={{ color: '#e2e8f0', fontSize: 13 }}>→</span>
               )}
             </React.Fragment>
           );
@@ -472,22 +472,22 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
           {/* Queue items */}
           <div style={{
-            background: '#1e293b',
+            background: '#f8fafc',
             borderRadius: 10,
-            border: '1px solid #334155',
+            border: '1px solid #e2e8f0',
             padding: 14,
           }}>
-            <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', marginBottom: 10, letterSpacing: '0.05em' }}>
-              Work items queue (in Postgres)
+            <div style={{ fontSize: 11, color: '#475569', fontWeight: 600, textTransform: 'uppercase', marginBottom: 10, letterSpacing: '0.05em' }}>
+              work items queue (in Postgres)
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
               {items.map(item => {
                 const ringColor = item.status === 'locked' ? (item.claimColor || '#fbbf24')
                   : item.status === 'claimed' ? (item.claimColor || '#22c55e')
-                  : '#334155';
+                  : '#e2e8f0';
                 const bg = item.status === 'locked' ? `${item.claimColor || '#fbbf24'}15`
                   : item.status === 'claimed' ? `${item.claimColor || '#22c55e'}15`
-                  : '#0f172a';
+                  : '#ffffff';
                 return (
                   <motion.div
                     key={item.id}
@@ -501,7 +501,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                       textAlign: 'center',
                     }}
                   >
-                    <div style={{ fontFamily: 'monospace', fontSize: 14, fontWeight: 700, color: '#cbd5e1' }}>
+                    <div style={{ fontFamily: 'monospace', fontSize: 14, fontWeight: 700, color: '#334155' }}>
                       {item.id}
                     </div>
                     <div style={{
@@ -509,7 +509,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                       fontWeight: 700,
                       fontFamily: 'monospace',
                       marginTop: 5,
-                      color: item.status === 'queued' ? '#94a3b8' : ringColor,
+                      color: item.status === 'queued' ? '#475569' : ringColor,
                     }}>
                       {item.status === 'locked' && '🔒 '}{item.status === 'claimed' && '✓ '}{item.status.toUpperCase()}
                     </div>
@@ -526,13 +526,13 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
 
           {/* Workers */}
           <div style={{
-            background: '#1e293b',
+            background: '#f8fafc',
             borderRadius: 10,
-            border: '1px solid #334155',
+            border: '1px solid #e2e8f0',
             padding: 14,
           }}>
-            <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', marginBottom: 10, letterSpacing: '0.05em' }}>
-              Three workers racing
+            <div style={{ fontSize: 11, color: '#475569', fontWeight: 600, textTransform: 'uppercase', marginBottom: 10, letterSpacing: '0.05em' }}>
+              three workers racing
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {WORKERS.map((w, i) => {
@@ -549,14 +549,14 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                     animate={{
                       borderColor: (wState.state === 'claimed' || wState.state === 'locked')
                         ? `${w.color}80`
-                        : pulsing ? '#fbbf2480' : '#33415580',
+                        : pulsing ? '#fbbf2480' : '#cbd5e180',
                     }}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
                       gap: 10,
                       padding: '10px 14px',
-                      background: '#0f172a',
+                      background: '#ffffff',
                       borderRadius: 8,
                       border: '1.5px solid',
                     }}
@@ -580,7 +580,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                     }}>
                       {w.name}
                     </span>
-                    <span style={{ fontSize: 12, color: '#94a3b8', fontFamily: 'monospace', flex: 1 }}>
+                    <span style={{ fontSize: 12, color: '#475569', fontFamily: 'monospace', flex: 1 }}>
                       {wState.message}
                     </span>
                     {wState.state === 'claimed' && (
@@ -604,9 +604,9 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
           {/* Event log */}
           <div style={{
             flex: 1,
-            background: '#0f172a',
+            background: '#ffffff',
             borderRadius: 10,
-            border: '1px solid #334155',
+            border: '1px solid #e2e8f0',
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
@@ -614,10 +614,10 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
           }}>
             <div style={{
               padding: '6px 12px',
-              borderBottom: '1px solid #334155',
+              borderBottom: '1px solid #e2e8f0',
               fontSize: 11,
               fontWeight: 600,
-              color: '#64748b',
+              color: '#475569',
               fontFamily: 'monospace',
             }}>
               📋 Race events
@@ -633,7 +633,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                       animate={{ opacity: 1, x: 0, height: 'auto' }}
                       style={{
                         padding: isLatest ? '10px 12px' : '6px 12px',
-                        borderBottom: '1px solid #1e293b',
+                        borderBottom: '1px solid #f8fafc',
                         borderLeft: isLatest ? `3px solid ${ev.color}` : '3px solid transparent',
                         background: isLatest ? `${ev.color}0e` : 'transparent',
                       }}
@@ -669,8 +669,8 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
               </AnimatePresence>
               <div ref={logBottomRef} />
               {events.length === 0 && (
-                <div style={{ padding: 20, textAlign: 'center', color: '#334155', fontSize: 11, fontStyle: 'italic' }}>
-                  Press <kbd style={kbdStyle}>Space</kbd> or click <strong>▶ Run Race</strong> — walk the race one step at a time.
+                <div style={{ padding: 20, textAlign: 'center', color: '#e2e8f0', fontSize: 11, fontStyle: 'italic' }}>
+                  Press <kbd style={kbdStyle}>Space</kbd> or click <strong>▶ run race</strong> — walk the race one step at a time.
                 </div>
               )}
             </div>
@@ -680,8 +680,8 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
         {/* Right column: SQL panel (collapsible) */}
         <div style={{
           width: showSQL ? 360 : 44,
-          background: '#0f172a',
-          border: '1px solid #334155',
+          background: '#ffffff',
+          border: '1px solid #e2e8f0',
           borderRadius: 10,
           display: 'flex',
           flexDirection: 'column',
@@ -694,9 +694,9 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             style={{
               padding: '8px 10px',
               border: 'none',
-              borderBottom: showSQL ? '1px solid #334155' : 'none',
-              background: '#1e293b',
-              color: '#cbd5e1',
+              borderBottom: showSQL ? '1px solid #e2e8f0' : 'none',
+              background: '#f8fafc',
+              color: '#334155',
               cursor: 'pointer',
               fontSize: 11,
               fontWeight: 700,
@@ -712,11 +712,11 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
           >
             {showSQL ? (
               <>
-                <span>📜 Behind the scenes — the SQL</span>
+                <span>📜 behind the scenes — the SQL</span>
                 <span>✕</span>
               </>
             ) : (
-              <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>SHOW SQL ▸</span>
+              <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>show SQL ▸</span>
             )}
           </button>
           {showSQL && (
@@ -728,7 +728,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                 highlightLines={highlightLines}
                 fontSize={10}
               />
-              <div style={{ marginTop: 10, padding: '8px 10px', background: '#1e293b', borderRadius: 6, fontSize: 10, color: '#94a3b8', lineHeight: 1.5 }}>
+              <div style={{ marginTop: 10, padding: '8px 10px', background: '#f8fafc', borderRadius: 6, fontSize: 10, color: '#475569', lineHeight: 1.5 }}>
                 <strong style={{ color: '#fbbf24' }}>FOR UPDATE</strong> = "lock this row while I think about it".<br />
                 <strong style={{ color: '#fbbf24' }}>SKIP LOCKED</strong> = "if another transaction has it locked, skip it — give me the next one."
               </div>
@@ -747,8 +747,8 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
           transition={{ duration: 0.25 }}
           style={{
             padding: '10px 16px',
-            background: currentPhase ? `${PHASE_META[currentPhase].color}10` : '#0f172a',
-            border: `1.5px solid ${currentPhase ? `${PHASE_META[currentPhase].color}60` : '#1e293b'}`,
+            background: currentPhase ? `${PHASE_META[currentPhase].color}10` : '#ffffff',
+            border: `1.5px solid ${currentPhase ? `${PHASE_META[currentPhase].color}60` : '#f8fafc'}`,
             borderRadius: 10,
             display: 'flex',
             alignItems: 'center',
@@ -770,20 +770,20 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                 }}>
                   {PHASE_META[currentPhase].label}
                 </div>
-                <div style={{ fontSize: 14, color: '#e2e8f0', lineHeight: 1.4 }}>
+                <div style={{ fontSize: 14, color: '#0f172a', lineHeight: 1.4 }}>
                   {PHASE_EXPLAINER[currentPhase].headline}
                 </div>
-                <div style={{ fontSize: 11, color: '#94a3b8', lineHeight: 1.45, marginTop: 3 }}>
+                <div style={{ fontSize: 11, color: '#475569', lineHeight: 1.45, marginTop: 3 }}>
                   {PHASE_EXPLAINER[currentPhase].detail}
                 </div>
               </>
             ) : (
               <>
-                <div style={{ fontSize: 13, fontWeight: 700, color: '#94a3b8', fontFamily: 'monospace', marginBottom: 3 }}>
-                  The one clever trick
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#475569', fontFamily: 'monospace', marginBottom: 3 }}>
+                  the one clever trick
                 </div>
-                <div style={{ fontSize: 13, color: '#cbd5e1', lineHeight: 1.45 }}>
-                  Many workers, one queue. <strong>How does Postgres make sure no two workers grab the same job?</strong> The answer is one SQL clause: <code style={{ background: '#1e293b', padding: '1px 6px', borderRadius: 3, color: '#fbbf24' }}>FOR UPDATE SKIP LOCKED</code>. Watch three workers race for three jobs — and never collide.
+                <div style={{ fontSize: 13, color: '#334155', lineHeight: 1.45 }}>
+                  many workers, one queue. <strong>How does Postgres make sure no two workers grab the same job?</strong> The answer is one SQL clause: <code style={{ background: '#f8fafc', padding: '1px 6px', borderRadius: 3, color: '#fbbf24' }}>FOR UPDATE SKIP LOCKED</code>. Watch three workers race for three jobs — and never collide.
                 </div>
               </>
             )}

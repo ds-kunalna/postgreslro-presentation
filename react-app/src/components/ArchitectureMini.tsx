@@ -73,8 +73,8 @@ export const ArchitectureMini: React.FC<Props> = ({ highlight, pulse, onClick, c
         alignItems: 'center',
         gap: 12,
         padding: '6px 10px 6px 6px',
-        background: '#0f172ad0',
-        border: '1px solid #334155',
+        background: '#ffffffe0',
+        border: '1px solid #e2e8f0',
         borderRadius: 10,
         cursor: interactive ? 'pointer' : 'default',
         userSelect: 'none',
@@ -92,7 +92,7 @@ export const ArchitectureMini: React.FC<Props> = ({ highlight, pulse, onClick, c
             <line
               key={i}
               x1={a.x1} y1={a.y1} x2={a.x2} y2={a.y2}
-              stroke={on ? a.color : '#33415580'}
+              stroke={on ? a.color : '#cbd5e180'}
               strokeWidth={on ? 1.6 : 0.8}
               strokeDasharray={on ? '0' : '3 2'}
             />
@@ -101,7 +101,7 @@ export const ArchitectureMini: React.FC<Props> = ({ highlight, pulse, onClick, c
         {/* Boxes */}
         {BOXES.map(b => {
           const on = isOn(b.id);
-          const fill = on ? `${b.color}30` : '#1e293b80';
+          const fill = on ? `${b.color}30` : '#f8fafc80';
           const stroke = on ? b.color : '#475569';
           return (
             <g key={b.id}>
@@ -125,7 +125,7 @@ export const ArchitectureMini: React.FC<Props> = ({ highlight, pulse, onClick, c
                 fontSize="9"
                 fontFamily="monospace"
                 fontWeight="700"
-                fill={on ? b.color : '#64748b'}
+                fill={on ? b.color : '#475569'}
                 opacity={on ? 1 : 0.7}
               >
                 {b.label}
@@ -139,7 +139,7 @@ export const ArchitectureMini: React.FC<Props> = ({ highlight, pulse, onClick, c
           {caption && (
             <div style={{
               fontSize: 11,
-              color: '#cbd5e1',
+              color: '#334155',
               fontFamily: 'monospace',
               fontWeight: 700,
             }}>
@@ -147,7 +147,7 @@ export const ArchitectureMini: React.FC<Props> = ({ highlight, pulse, onClick, c
             </div>
           )}
           {subcaption && (
-            <div style={{ fontSize: 10, color: '#64748b', marginTop: 1 }}>
+            <div style={{ fontSize: 10, color: '#475569', marginTop: 1 }}>
               {subcaption}
             </div>
           )}
