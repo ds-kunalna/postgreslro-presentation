@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { SlideProps } from '../types';
 import { ArchitectureMini } from '../components/ArchitectureMini';
 import { CodeBlock } from '../components/CodeBlock';
@@ -143,15 +143,31 @@ const LayerCard: React.FC<{
   goToSlide?: (target: number | string) => void;
 }> = ({ layer, isOpen, onToggleCode, goToSlide }) => {
   const { color } = layer;
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
+  // When this card's code panel opens, scroll it into view so the audience
+  // (and the presenter) doesn't have to hunt for the newly-revealed code.
+  useEffect(() => {
+    if (!isOpen) return;
+    // Defer to next frame so the panel has rendered with its real height first.
+    const raf = requestAnimationFrame(() => {
+      cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isOpen]);
+
   return (
-    <div style={{
-      background: '#ffffff',
-      border: `1px solid ${color}40`,
-      borderRadius: 12,
-      overflow: 'hidden',
-      display: 'flex',
-      flexDirection: 'column',
-    }}>
+    <div
+      ref={cardRef}
+      style={{
+        background: '#ffffff',
+        border: `1px solid ${color}40`,
+        borderRadius: 12,
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+    >
       {/* Colored header bar */}
       <div style={{
         display: 'flex',
@@ -280,28 +296,33 @@ const LayerCard: React.FC<{
         </span>
       </div>
 
-      {/* Code peek */}
-      <AnimatePresence initial={false}>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            style={{ borderTop: `1px solid ${color}20`, overflow: 'hidden' }}
-          >
-            <div style={{ padding: 14, background: '#f8fafc' }}>
-              <CodeBlock
-                code={layer.code}
-                language="go"
-                title={layer.codeTitle}
-                highlightLines={[]}
-                fontSize={13}
-              />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Code peek — plain conditional render, no height animation
+          (the AnimatePresence variant occasionally clipped the inner code
+          while the height: 0 → auto interpolated). */}
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.15 }}
+          style={{
+            borderTop: `1px solid ${color}20`,
+            background: '#f8fafc',
+            padding: 14,
+            // Cap height so a long snippet gets an internal scrollbar instead
+            // of pushing the card below the viewport.
+            maxHeight: 320,
+            overflow: 'auto',
+          }}
+        >
+          <CodeBlock
+            code={layer.code}
+            language="go"
+            title={layer.codeTitle}
+            highlightLines={[]}
+            fontSize={13}
+          />
+        </motion.div>
+      )}
     </div>
   );
 };
