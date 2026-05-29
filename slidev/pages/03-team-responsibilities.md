@@ -70,7 +70,6 @@ class: section-divider
       'Provide reusable libraries & SDKs',
       'Create self-service tooling',
       'Standardize deployment patterns',
-      'Enable faster experimentation'
     ]
   },
   {

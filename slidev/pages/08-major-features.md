@@ -9,14 +9,6 @@ class: section-divider
 
 ---
 
-## Error Handling & Retry
-
-**Business Value:** Automatic recovery from transient failures
-
-<ErrorPaths :scale="1.0" />
-
----
-
 ## Heartbeat & Claim Renewal
 
 **Business Value:** Keep workers alive and prevent duplicate processing

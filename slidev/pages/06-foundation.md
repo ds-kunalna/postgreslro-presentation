@@ -9,7 +9,7 @@ class: section-divider
 
 ---
 
-## MLE Services Evolution
+## LRO/worker services timeline
 
 <ServicesTimeline />
 
@@ -17,6 +17,6 @@ class: section-divider
 
 ## The Birth of postgres-lro
 
-*This explosive growth and evolution drove the need for a robust, scalable framework*
+*This rapid growth and evolution drove the need for a robust, scalable framework*
 
 ### → postgres-lro was born 🚀
