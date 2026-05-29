@@ -893,7 +893,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
 
         {/* Event log */}
         <div style={{
-          width: 280,
+          width: 340,
           background: '#ffffff',
           borderRadius: 10,
           border: '1px solid #e2e8f0',
@@ -903,14 +903,14 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
           flexShrink: 0,
         }}>
           <div style={{
-            padding: '8px 14px',
+            padding: '10px 14px',
             borderBottom: '1px solid #e2e8f0',
             display: 'flex',
             alignItems: 'center',
             gap: 6,
           }}>
-            <span style={{ fontSize: 12 }}>📋</span>
-            <span style={{ fontSize: 12, fontWeight: 600, color: '#475569', fontFamily: 'monospace' }}>
+            <span style={{ fontSize: 14 }}>📋</span>
+            <span style={{ fontSize: 14, fontWeight: 700, color: '#334155', fontFamily: 'monospace' }}>
               Flow Events
             </span>
           </div>
@@ -924,39 +924,39 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                     initial={{ opacity: 0, x: 10, height: 0 }}
                     animate={{ opacity: 1, x: 0, height: 'auto' }}
                     style={{
-                      padding: isLatest ? '10px 12px' : '6px 12px',
+                      padding: isLatest ? '12px 14px' : '7px 14px',
                       borderBottom: '1px solid #f8fafc',
-                      borderLeft: isLatest ? `3px solid ${ev.color}` : '3px solid transparent',
+                      borderLeft: isLatest ? `4px solid ${ev.color}` : '4px solid transparent',
                       background: isLatest ? `${ev.color}0e` : 'transparent',
                       transition: 'background 200ms, padding 200ms',
                     }}
                   >
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                       <span style={{
                         flexShrink: 0,
-                        width: isLatest ? 24 : 20,
-                        height: isLatest ? 24 : 20,
+                        width: isLatest ? 28 : 22,
+                        height: isLatest ? 28 : 22,
                         borderRadius: '50%',
                         background: `${ev.color}22`,
                         border: `1.5px solid ${ev.color}`,
                         color: ev.color,
-                        fontSize: isLatest ? 11 : 10,
-                        fontWeight: 700,
+                        fontSize: isLatest ? 13 : 11,
+                        fontWeight: 800,
                         fontFamily: 'monospace',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         lineHeight: 1,
                       }}>{ev.step}</span>
-                      <span style={{ fontSize: isLatest ? 14 : 12, flexShrink: 0 }}>{ev.icon}</span>
-                      <div>
+                      <span style={{ fontSize: isLatest ? 18 : 14, flexShrink: 0 }}>{ev.icon}</span>
+                      <div style={{ minWidth: 0, flex: 1 }}>
                         <span style={{ fontSize: 10, color: '#475569', fontFamily: 'monospace' }}>{ev.time}</span>
                         <div style={{
-                          fontSize: isLatest ? 12 : 11,
+                          fontSize: isLatest ? 16 : 13,
                           color: ev.color,
                           lineHeight: 1.4,
-                          marginTop: 2,
-                          fontWeight: isLatest ? 600 : 400,
+                          marginTop: 3,
+                          fontWeight: isLatest ? 700 : 500,
                         }}>{ev.label}</div>
                       </div>
                     </div>
@@ -966,7 +966,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             </AnimatePresence>
             <div ref={logBottomRef} />
             {events.length === 0 && (
-              <div style={{ padding: 20, textAlign: 'center', color: '#e2e8f0', fontSize: 11, fontStyle: 'italic' }}>
+              <div style={{ padding: 20, textAlign: 'center', color: '#94a3b8', fontSize: 13, fontStyle: 'italic' }}>
                 Click "Run Flow" or "Step →" to walk through the architecture
               </div>
             )}
