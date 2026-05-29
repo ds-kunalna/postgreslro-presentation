@@ -383,10 +383,20 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
     };
   }, [isActive, simSpeed, addLog]);
 
-  // Auto-scroll logs
+  // Auto-scroll the log container to its bottom on every new entry.
+  // Drives scrollTop directly (instead of scrollIntoView) because the new row
+  // mounts at height: 0 and grows; two rAFs let it reach its final height first.
   useEffect(() => {
-    logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [logs]);
+    const el = logEndRef.current;
+    if (!el) return;
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+      });
+    });
+    return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); };
+  }, [logs.length]);
 
   // Pre-seed when slide activates (so audience sees motion immediately)
   useEffect(() => {
@@ -636,11 +646,11 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
       {/* Main layout: workers + tables + logs */}
       <div style={{ flex: 1, display: 'flex', gap: 10, minHeight: 0 }}>
         {/* Left column: worker pool */}
-        <div style={{ width: 220, display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0 }}>
+        <div style={{ width: 270, display: 'flex', flexDirection: 'column', gap: 10, flexShrink: 0 }}>
           <div style={{
-            fontSize: 11,
-            fontWeight: 600,
-            color: '#475569',
+            fontSize: 13,
+            fontWeight: 700,
+            color: '#334155',
             textTransform: 'uppercase',
             letterSpacing: '0.05em',
             padding: '0 4px',
@@ -656,8 +666,8 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                 style={{
                   background: '#f8fafc',
                   borderRadius: 10,
-                  border: `1.5px solid ${workerStatusColors[worker.status]}50`,
-                  padding: 12,
+                  border: `2px solid ${workerStatusColors[worker.status]}60`,
+                  padding: 16,
                   position: 'relative',
                   overflow: 'hidden',
                 }}
@@ -671,17 +681,17 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                     onClick={() => crashWorker(worker.id)}
                     style={{
                       position: 'absolute',
-                      top: 6,
-                      right: 6,
-                      width: 24,
-                      height: 24,
-                      borderRadius: 4,
-                      border: '1px solid #ef4444',
+                      top: 8,
+                      right: 8,
+                      width: 28,
+                      height: 28,
+                      borderRadius: 5,
+                      border: '1.5px solid #ef4444',
                       background: '#ef444425',
                       color: '#ef4444',
                       cursor: 'pointer',
-                      fontSize: 13,
-                      fontWeight: 700,
+                      fontSize: 15,
+                      fontWeight: 800,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -701,9 +711,9 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                     transition={{ repeat: Infinity, duration: 1.6 }}
                     style={{
                       position: 'absolute',
-                      top: 5,
-                      right: 36,
-                      fontSize: 10,
+                      top: 8,
+                      right: 42,
+                      fontSize: 12,
                       color: '#ef4444',
                       fontFamily: 'monospace',
                       fontWeight: 700,
@@ -714,44 +724,44 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                   </motion.div>
                 )}
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                   <motion.div
                     animate={{
                       background: workerStatusColors[worker.status],
                       boxShadow: worker.status === 'processing'
-                        ? ['0 0 0 0 rgba(59, 130, 246, 0.4)', '0 0 0 6px rgba(59, 130, 246, 0)']
+                        ? ['0 0 0 0 rgba(59, 130, 246, 0.4)', '0 0 0 8px rgba(59, 130, 246, 0)']
                         : worker.status === 'crashed'
-                        ? '0 0 8px rgba(239, 68, 68, 0.5)'
+                        ? '0 0 10px rgba(239, 68, 68, 0.5)'
                         : 'none',
                     }}
                     transition={{
                       boxShadow: worker.status === 'processing' ? { repeat: Infinity, duration: 1.2 } : {},
                     }}
                     style={{
-                      width: 10, height: 10, borderRadius: '50%', flexShrink: 0,
+                      width: 12, height: 12, borderRadius: '50%', flexShrink: 0,
                     }}
                   />
                   <span style={{
-                    fontSize: 12,
+                    fontSize: 16,
                     fontFamily: 'monospace',
-                    color: '#334155',
-                    fontWeight: 700,
+                    color: '#0f172a',
+                    fontWeight: 800,
                   }}>
                     {logMode === 'simple' ? worker.label : worker.technical}
                   </span>
                 </div>
 
                 <div style={{
-                  fontSize: 10,
+                  fontSize: 13,
                   color: workerStatusColors[worker.status],
-                  fontWeight: 600,
+                  fontWeight: 700,
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
-                  marginBottom: worker.status === 'processing' ? 6 : 0,
+                  marginBottom: worker.status === 'processing' ? 8 : 0,
                 }}>
                   {workerStatusLabel[worker.status]}
                   {worker.claimRenewals > 0 && worker.status === 'processing' && (
-                    <span style={{ color: '#8b5cf6', marginLeft: 6, textTransform: 'none' }}>
+                    <span style={{ color: '#8b5cf6', marginLeft: 8, textTransform: 'none' }}>
                       ♥ {worker.claimRenewals}
                     </span>
                   )}
@@ -760,9 +770,9 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                 {worker.status === 'processing' && (
                   <div style={{
                     width: '100%',
-                    height: 5,
+                    height: 7,
                     background: '#e2e8f0',
-                    borderRadius: 2,
+                    borderRadius: 3,
                     overflow: 'hidden',
                   }}>
                     <motion.div
@@ -771,7 +781,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                       style={{
                         height: '100%',
                         background: 'linear-gradient(90deg, #3b82f6, #8b5cf6)',
-                        borderRadius: 2,
+                        borderRadius: 3,
                       }}
                     />
                   </div>
@@ -779,10 +789,11 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
 
                 {worker.currentItemId && worker.status === 'processing' && (
                   <div style={{
-                    fontSize: 10,
+                    fontSize: 12,
                     color: '#475569',
                     fontFamily: 'monospace',
-                    marginTop: 4,
+                    marginTop: 6,
+                    fontWeight: 600,
                   }}>
                     → #{worker.currentItemId.substring(0, 8)} ({Math.round(worker.progress)}%)
                   </div>
@@ -794,13 +805,13 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
           {/* Caption */}
           <div style={{
             marginTop: 'auto',
-            padding: 10,
+            padding: 12,
             background: '#ffffff',
             borderRadius: 8,
             border: '1px solid #e2e8f0',
           }}>
-            <div style={{ fontSize: 10, color: '#475569', lineHeight: 1.6 }}>
-              Click <span style={{ color: '#ef4444', fontWeight: 700 }}>✕</span> on a working worker to crash it. Its claim will expire, another worker will pick the job up — no work lost.
+            <div style={{ fontSize: 12, color: '#334155', lineHeight: 1.55 }}>
+              Click <span style={{ color: '#ef4444', fontWeight: 800 }}>✕</span> on a working worker to crash it. Its claim will expire, another worker will pick the job up — no work lost.
             </div>
           </div>
         </div>
@@ -819,35 +830,35 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
             minHeight: 0,
           }}>
             <div style={{
-              padding: '8px 14px',
+              padding: '12px 16px',
               background: '#ffffff',
               borderBottom: '1px solid #e2e8f0',
               display: 'flex',
               alignItems: 'center',
-              gap: 6,
+              gap: 8,
               flexShrink: 0,
             }}>
-              <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#3b82f6' }} />
-              <span style={{ fontFamily: 'monospace', fontSize: 12, color: '#334155', fontWeight: 700 }}>
+              <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#3b82f6' }} />
+              <span style={{ fontFamily: 'monospace', fontSize: 15, color: '#0f172a', fontWeight: 800 }}>
                 workitems_active
               </span>
-              <span style={{ fontSize: 10, color: '#475569' }}>· jobs not yet complete</span>
-              <span style={{ fontFamily: 'monospace', fontSize: 11, color: '#475569', marginLeft: 'auto' }}>
+              <span style={{ fontSize: 12, color: '#475569' }}>· jobs not yet complete</span>
+              <span style={{ fontFamily: 'monospace', fontSize: 13, color: '#475569', marginLeft: 'auto', fontWeight: 600 }}>
                 {activeItems.length} row{activeItems.length !== 1 ? 's' : ''}
               </span>
             </div>
             <div style={{ overflow: 'auto', flex: 1 }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, fontFamily: 'monospace' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, fontFamily: 'monospace' }}>
                 <thead>
                   <tr>
                     {['id', 'status', 'claimed_by', 'progress'].map(col => (
                       <th key={col} style={{
-                        padding: '6px 10px',
+                        padding: '10px 14px',
                         textAlign: 'left',
                         color: '#475569',
-                        fontWeight: 500,
+                        fontWeight: 700,
                         borderBottom: '1px solid #e2e8f0',
-                        fontSize: 10,
+                        fontSize: 12,
                         textTransform: 'uppercase',
                         letterSpacing: '0.05em',
                         position: 'sticky',
@@ -874,39 +885,39 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                         exit={{ opacity: 0, x: 30, transition: { duration: 0.3 } }}
                         layout
                       >
-                        <td style={{ padding: '5px 10px', color: '#334155' }}>{item.shortId}…</td>
-                        <td style={{ padding: '5px 10px' }}>
+                        <td style={{ padding: '8px 14px', color: '#0f172a', fontWeight: 600 }}>{item.shortId}…</td>
+                        <td style={{ padding: '8px 14px' }}>
                           <span style={{
                             color: statusColors[item.status],
-                            fontWeight: 700,
+                            fontWeight: 800,
                           }}>
                             {item.status}
                           </span>
                         </td>
-                        <td style={{ padding: '5px 10px', color: item.claimedBy ? '#2563eb' : '#475569' }}>
+                        <td style={{ padding: '8px 14px', color: item.claimedBy ? '#2563eb' : '#475569', fontWeight: item.claimedBy ? 700 : 500 }}>
                           {item.claimedByLabel
                             ? (logMode === 'simple' ? item.claimedByLabel : item.claimedBy)
                             : '—'}
                         </td>
-                        <td style={{ padding: '5px 10px' }}>
+                        <td style={{ padding: '8px 14px' }}>
                           {item.status === 'running' ? (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                               <div style={{
-                                width: 60,
-                                height: 5,
+                                width: 80,
+                                height: 7,
                                 background: '#e2e8f0',
-                                borderRadius: 2,
+                                borderRadius: 3,
                                 overflow: 'hidden',
                               }}>
                                 <div style={{
                                   width: `${item.progress}%`,
                                   height: '100%',
                                   background: '#3b82f6',
-                                  borderRadius: 2,
+                                  borderRadius: 3,
                                   transition: 'width 0.2s',
                                 }} />
                               </div>
-                              <span style={{ color: '#475569', fontSize: 10 }}>
+                              <span style={{ color: '#475569', fontSize: 12, fontWeight: 600 }}>
                                 {Math.round(item.progress)}%
                               </span>
                             </div>
@@ -919,7 +930,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                   </AnimatePresence>
                   {activeItems.length === 0 && (
                     <tr>
-                      <td colSpan={4} style={{ padding: '16px 10px', textAlign: 'center', color: '#e2e8f0', fontStyle: 'italic' }}>
+                      <td colSpan={4} style={{ padding: '20px 14px', textAlign: 'center', color: '#94a3b8', fontStyle: 'italic', fontSize: 13 }}>
                         No active jobs — click <strong style={{ color: '#22c55e' }}>+ submit job</strong>{!hasSubmitted ? ' (or wait a moment, one is starting…)' : ''}
                       </td>
                     </tr>
@@ -941,35 +952,35 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
             minHeight: 0,
           }}>
             <div style={{
-              padding: '8px 14px',
+              padding: '12px 16px',
               background: '#ffffff',
               borderBottom: '1px solid #e2e8f0',
               display: 'flex',
               alignItems: 'center',
-              gap: 6,
+              gap: 8,
               flexShrink: 0,
             }}>
-              <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#22c55e' }} />
-              <span style={{ fontFamily: 'monospace', fontSize: 12, color: '#334155', fontWeight: 700 }}>
+              <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#22c55e' }} />
+              <span style={{ fontFamily: 'monospace', fontSize: 15, color: '#0f172a', fontWeight: 800 }}>
                 workitems_inactive
               </span>
-              <span style={{ fontSize: 10, color: '#475569' }}>· finished, waiting to be polled</span>
-              <span style={{ fontFamily: 'monospace', fontSize: 11, color: '#475569', marginLeft: 'auto' }}>
+              <span style={{ fontSize: 12, color: '#475569' }}>· finished, waiting to be polled</span>
+              <span style={{ fontFamily: 'monospace', fontSize: 13, color: '#475569', marginLeft: 'auto', fontWeight: 600 }}>
                 {inactiveItems.length} row{inactiveItems.length !== 1 ? 's' : ''}
               </span>
             </div>
             <div style={{ overflow: 'auto', flex: 1 }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, fontFamily: 'monospace' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, fontFamily: 'monospace' }}>
                 <thead>
                   <tr>
                     {['id', 'status', 'finished_by', 'result'].map(col => (
                       <th key={col} style={{
-                        padding: '6px 10px',
+                        padding: '10px 14px',
                         textAlign: 'left',
                         color: '#475569',
-                        fontWeight: 500,
+                        fontWeight: 700,
                         borderBottom: '1px solid #e2e8f0',
-                        fontSize: 10,
+                        fontSize: 12,
                         textTransform: 'uppercase',
                         letterSpacing: '0.05em',
                         position: 'sticky',
@@ -995,22 +1006,22 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                         }}
                         layout
                       >
-                        <td style={{ padding: '5px 10px', color: '#334155' }}>{item.shortId}…</td>
-                        <td style={{ padding: '5px 10px' }}>
-                          <span style={{ color: statusColors[item.status], fontWeight: 700 }}>
+                        <td style={{ padding: '8px 14px', color: '#0f172a', fontWeight: 600 }}>{item.shortId}…</td>
+                        <td style={{ padding: '8px 14px' }}>
+                          <span style={{ color: statusColors[item.status], fontWeight: 800 }}>
                             {item.status}
                           </span>
                         </td>
-                        <td style={{ padding: '5px 10px', color: '#2563eb' }}>
+                        <td style={{ padding: '8px 14px', color: '#2563eb', fontWeight: 700 }}>
                           {logMode === 'simple' ? item.claimedByLabel : item.claimedBy}
                         </td>
-                        <td style={{ padding: '5px 10px', color: '#16a34a' }}>{item.result}</td>
+                        <td style={{ padding: '8px 14px', color: '#16a34a', fontWeight: 700 }}>{item.result}</td>
                       </motion.tr>
                     ))}
                   </AnimatePresence>
                   {inactiveItems.length === 0 && (
                     <tr>
-                      <td colSpan={4} style={{ padding: '16px 10px', textAlign: 'center', color: '#e2e8f0', fontStyle: 'italic' }}>
+                      <td colSpan={4} style={{ padding: '20px 14px', textAlign: 'center', color: '#94a3b8', fontStyle: 'italic', fontSize: 13 }}>
                         Finished jobs land here. Their result is durable — the client can poll for it any time.
                       </td>
                     </tr>
@@ -1023,7 +1034,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
 
         {/* Right: Event log */}
         <div style={{
-          width: 300,
+          width: 380,
           background: '#ffffff',
           borderRadius: 10,
           border: '1px solid #e2e8f0',
@@ -1034,29 +1045,29 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
           minHeight: 0,
         }}>
           <div style={{
-            padding: '8px 14px',
+            padding: '12px 16px',
             borderBottom: '1px solid #e2e8f0',
             display: 'flex',
             alignItems: 'center',
-            gap: 6,
+            gap: 8,
             flexShrink: 0,
           }}>
-            <span style={{ fontSize: 12 }}>📋</span>
-            <span style={{ fontSize: 12, fontWeight: 700, color: '#475569', fontFamily: 'monospace' }}>
-              Event log
+            <span style={{ fontSize: 16 }}>📋</span>
+            <span style={{ fontSize: 14, fontWeight: 700, color: '#334155', fontFamily: 'monospace' }}>
+              event log
             </span>
-            <div style={{ marginLeft: 'auto', display: 'flex', border: '1px solid #e2e8f0', borderRadius: 5, overflow: 'hidden' }}>
+            <div style={{ marginLeft: 'auto', display: 'flex', border: '1px solid #e2e8f0', borderRadius: 6, overflow: 'hidden' }}>
               {(['simple', 'technical'] as const).map(m => (
                 <button
                   key={m}
                   onClick={() => setLogMode(m)}
                   style={{
-                    padding: '3px 8px',
+                    padding: '5px 12px',
                     border: 'none',
                     background: logMode === m ? '#3b82f620' : '#f8fafc',
                     color: logMode === m ? '#2563eb' : '#475569',
                     cursor: 'pointer',
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: 700,
                     fontFamily: 'monospace',
                   }}
@@ -1066,53 +1077,62 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
               ))}
             </div>
           </div>
-          <div style={{
+          <div ref={logEndRef} style={{
             flex: 1,
             overflow: 'auto',
             padding: '4px 0',
           }}>
             <AnimatePresence>
-              {logs.map(log => (
-                <motion.div
-                  key={log.id}
-                  initial={{ opacity: 0, x: 10, height: 0 }}
-                  animate={{ opacity: 1, x: 0, height: 'auto' }}
-                  style={{
-                    padding: '5px 12px',
-                    borderBottom: '1px solid #f8fafc',
-                    fontSize: 11,
-                    lineHeight: 1.5,
-                  }}
-                >
-                  <div style={{ display: 'flex', gap: 7, alignItems: 'flex-start' }}>
-                    <span style={{ fontSize: 13 }}>{log.icon}</span>
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div>
-                        <span style={{ color: '#475569', fontSize: 10 }}>{log.time}</span>
-                        <span style={{ color: log.color, fontWeight: 700, marginLeft: 5 }}>
-                          {logMode === 'simple' ? log.actorSimple : log.actorTechnical}
-                        </span>
-                      </div>
-                      <div style={{ color: '#334155', fontFamily: logMode === 'technical' ? 'monospace' : 'inherit', fontSize: 11, marginTop: 1 }}>
-                        {logMode === 'simple' ? log.messageSimple : log.messageTechnical}
+              {logs.map((log, i) => {
+                const isLatest = i === logs.length - 1;
+                return (
+                  <motion.div
+                    key={log.id}
+                    initial={{ opacity: 0, x: 10, height: 0 }}
+                    animate={{ opacity: 1, x: 0, height: 'auto' }}
+                    style={{
+                      padding: isLatest ? '10px 14px' : '7px 14px',
+                      borderBottom: '1px solid #f8fafc',
+                      borderLeft: isLatest ? `4px solid ${log.color}` : '4px solid transparent',
+                      background: isLatest ? `${log.color}0e` : 'transparent',
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    <div style={{ display: 'flex', gap: 9, alignItems: 'flex-start' }}>
+                      <span style={{ fontSize: isLatest ? 18 : 14 }}>{log.icon}</span>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div>
+                          <span style={{ color: '#475569', fontSize: 11 }}>{log.time}</span>
+                          <span style={{ color: log.color, fontWeight: 800, marginLeft: 6, fontSize: isLatest ? 13 : 12 }}>
+                            {logMode === 'simple' ? log.actorSimple : log.actorTechnical}
+                          </span>
+                        </div>
+                        <div style={{
+                          color: isLatest ? '#0f172a' : '#334155',
+                          fontFamily: logMode === 'technical' ? 'monospace' : 'inherit',
+                          fontSize: isLatest ? 14 : 12,
+                          marginTop: 2,
+                          fontWeight: isLatest ? 600 : 500,
+                        }}>
+                          {logMode === 'simple' ? log.messageSimple : log.messageTechnical}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </motion.div>
-              ))}
+                  </motion.div>
+                );
+              })}
             </AnimatePresence>
             {logs.length === 0 && (
               <div style={{
-                padding: 20,
+                padding: 22,
                 textAlign: 'center',
-                color: '#e2e8f0',
-                fontSize: 11,
+                color: '#94a3b8',
+                fontSize: 13,
                 fontStyle: 'italic',
               }}>
                 Events will appear here…
               </div>
             )}
-            <div ref={logEndRef} />
           </div>
         </div>
       </div>
