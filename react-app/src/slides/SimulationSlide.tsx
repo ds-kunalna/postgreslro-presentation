@@ -246,8 +246,24 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
         const currentItems = itemsRef.current;
         const currentWorkers = workersRef.current;
 
-        // Phase 1: Idle workers try to claim queued items
-        const queuedItems = currentItems.filter(i => i.status === 'queued' && i.table === 'active');
+        // Phase 1: Idle workers try to claim queued items.
+        // IMPORTANT: exclude items that another worker is mid-claim on.
+        // The item only transitions to 'running' 1200ms after a worker starts
+        // claiming it (inside the setTimeout below). During that window the
+        // item is still 'queued' in state — without this filter, the next
+        // idle worker on the next tick would grab the same row and we'd have
+        // multiple workers "processing" the same job. (This is exactly what
+        // FOR UPDATE SKIP LOCKED prevents in real Postgres.)
+        const itemsBeingClaimed = new Set(
+          currentWorkers
+            .filter(w => w.status === 'claiming' && w.currentItemId)
+            .map(w => w.currentItemId as string)
+        );
+        const queuedItems = currentItems.filter(
+          i => i.status === 'queued'
+            && i.table === 'active'
+            && !itemsBeingClaimed.has(i.id)
+        );
         const idleWorkers = currentWorkers.filter(w => w.status === 'idle');
 
         if (queuedItems.length > 0 && idleWorkers.length > 0) {
