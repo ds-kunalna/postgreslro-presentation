@@ -965,14 +965,22 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
               const info = LAYER_INFO[popupLayer];
               return (
                 <>
-                  {/* Click-outside backdrop (transparent) */}
-                  <div
+                  {/* Click-outside backdrop — blurs + lightly tints the diagram
+                      so the audience's eye locks onto the sharp popup above. */}
+                  <motion.div
                     onClick={() => setPopupLayer(null)}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.18 }}
                     style={{
                       position: 'absolute',
                       inset: 0,
                       zIndex: 999,
                       cursor: 'default',
+                      background: 'rgba(255, 255, 255, 0.4)',
+                      backdropFilter: 'blur(5px)',
+                      WebkitBackdropFilter: 'blur(5px)',
                     }}
                   />
                   <motion.div
