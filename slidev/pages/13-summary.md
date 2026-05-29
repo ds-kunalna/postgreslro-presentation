@@ -9,119 +9,48 @@ class: section-divider
 
 ---
 
-## Core Value Propositions
+<div class="text-sm">
 
-<div class="grid grid-cols-2 gap-8 mt-6">
+## Postgres LRO: Production-Grade Long-Running Operations Framework
 
-<div class="p-6 bg-gray-50 rounded-lg">
+A PostgreSQL-backed Go library for managing asynchronous operations at scale.
 
-### ✅ Reliability
+**Production-Ready Capabilities:**
 
-- Atomic claims
-- Retry limits
-- Timeout handling
-- Graceful shutdown
+- **🛡️ Fault Tolerant** - Built to handle failures gracefully
+  - Auto-expiring claims ensure crashed workers don't block the queue
+  - Automatic reclaim on timeout, max retry limits prevent infinite loops
 
-</div>
+- **⚡ Performance at Scale** - Handles high throughput efficiently
+  - Two-table pattern keeps claim queries fast with thousands of operations
+  - Request caching allows deduplication of expensive operations
 
-<div class="p-6 bg-gray-50 rounded-lg">
-
-### ✅ Scalability
-
-- Lock-free concurrency
-- Horizontal scaling
-- PostgreSQL backend
-- Parallel processing
-
-</div>
-
-<div class="p-6 bg-gray-50 rounded-lg">
-
-### ✅ Observability
-
-- Datadog metrics
-- Distributed tracing
-- Comprehensive logging
-- Complete audit trail
-
-</div>
-
-<div class="p-6 bg-gray-50 rounded-lg">
-
-### ✅ Flexibility
-
-- Version selection
-- Remote dev support
-- Request caching
-- Extensible metadata
-
-</div>
+- **🔄 Safe Evolution** - Deploy new versions without breaking production
+  - Version handling locks work items to specific versions
 
 </div>
 
 ---
 
-## Current State (v1.15.0)
+<div class="text-sm">
 
-### Production Deployments:
+## Production Capabilities (continued)
 
-- PARL (AI scan processing)
-- Tooth Recognition (dental AI)
-- AI Scan Orientation (image preprocessing)
+- **📊 Full Observability** - Complete visibility into production behavior
+  - Datadog APM integration with distributed tracing
+  - Custom metrics for operation status and version tracking
 
-### Recent Focus:
+- **🧹 Automated Cleanups** - System handles routine maintenance tasks
+  - Automatic garbage collection with configurable retention
 
-- Worker versioning infrastructure
-- Performance optimizations (10x test speedup)
-- Improved graceful shutdown
-- Soft delete support
+- **⚙️ Developer Friendly** - Easy to build and test
+  - Simple Go APIs, PostgreSQL-backed (no new infrastructure)
 
----
-
-## Key Takeaways by Role
-
-| Role | Key Benefits |
-|------|--------------|
-| **Engineering Teams** | Battle-tested framework, reduces boilerplate, comprehensive testing utilities |
-| **Operations** | Observable via Datadog, handles failures gracefully, zero-downtime deployments |
-| **Product** | Enables long-running AI features, instant response, status polling, meaningful errors |
-| **Management** | Production-proven, reduces development time, supports gradual rollouts |
-
----
-
-## By the Numbers
-
-<div class="grid grid-cols-3 gap-6 mt-8">
-
-<div v-click class="text-center p-6 bg-gray-50 rounded-lg">
-  <div class="text-6xl font-bold text-blue-600">7</div>
-  <div class="text-gray-600 mt-2">Operation States</div>
 </div>
 
-<div v-click class="text-center p-6 bg-gray-50 rounded-lg">
-  <div class="text-6xl font-bold text-blue-600">7+</div>
-  <div class="text-gray-600 mt-2">Major Features</div>
-</div>
+<div class="mt-8 p-1 bg-green-50 rounded-lg border-2 border-green-400 text-center text-sm">
 
-<div v-click class="text-center p-6 bg-gray-50 rounded-lg">
-  <div class="text-6xl font-bold text-blue-600">5</div>
-  <div class="text-gray-600 mt-2">Version Selection Strategies</div>
-</div>
-
-<div v-click class="text-center p-6 bg-gray-50 rounded-lg">
-  <div class="text-6xl font-bold text-blue-600">3</div>
-  <div class="text-gray-600 mt-2">Production Services</div>
-</div>
-
-<div v-click class="text-center p-6 bg-gray-50 rounded-lg">
-  <div class="text-6xl font-bold text-blue-600">15</div>
-  <div class="text-gray-600 mt-2">Minor Versions (v1.0-1.15)</div>
-</div>
-
-<div v-click class="text-center p-6 bg-gray-50 rounded-lg">
-  <div class="text-6xl font-bold text-green-600">10x</div>
-  <div class="text-gray-600 mt-2">Test Performance Improvement</div>
-</div>
+**Production-proven framework powering:** margin-line-detection, panoramic-curve-proposal, ai-scan-orientation, parl, tooth-recognition
 
 </div>
 

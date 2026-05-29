@@ -1,11 +1,14 @@
-# Welcome to [Slidev](https://github.com/slidevjs/slidev)!
+# Getting Started
+To run Slidev, you need to have Node.js installed on your machine. You can then install Slidev globally using npm:
 
-To start the slide show:
+# How to run the server
+```bash
+make start
+```
+This will start the development server and open your default browser to the Slidev interface.
 
-- `npm install`
-- `npm run dev`
-- visit <http://localhost:3030>
-
-Edit the [slides.md](./slides.md) to see the changes.
-
-Learn more about Slidev at the [documentation](https://sli.dev/).
+# How to stop the server
+```bash
+make stop
+```
+This will stop the development server.
