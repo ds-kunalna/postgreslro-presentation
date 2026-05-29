@@ -1,34 +1,58 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SlideProps } from '../types';
 import { CodeBlock } from '../components/CodeBlock';
+import { ArchitectureMini } from '../components/ArchitectureMini';
 
 // ─── Types ───────────────────────────────────────────────────────────
 
-interface QueueItem {
-  id: string;
-  status: 'queued' | 'locked' | 'claimed';
-  claimedBy: string | null;
+type ItemStatus = 'queued' | 'locked' | 'claimed';
+
+interface WorkerState {
+  state: 'idle' | 'scanning' | 'skipping' | 'locked' | 'claimed';
+  /** id of the item this worker is currently looking at (visual cursor) */
+  target: string | null;
+  /** plain-English message displayed inline with the worker row */
+  message: string;
 }
 
-interface RaceWorker {
+interface ItemState {
   id: string;
-  name: string;
-  color: string;
-  state: 'waiting' | 'scanning' | 'locking' | 'claimed' | 'skipped';
-  targetItem: string | null;
-  message: string;
+  status: ItemStatus;
+  /** Worker name that holds (or claimed) this row */
+  claimedBy: string | null;
+  /** Worker color so the row tints to its owner */
+  claimColor?: string;
+}
+
+type RacePhase = 'ask' | 'lock-a' | 'skip' | 'lock-bc' | 'commit';
+
+interface RaceStep {
+  phase: RacePhase;
+  workers: WorkerState[];
+  items: ItemState[];
+  /** SQL lines (1-based) to highlight while this step is current */
+  sqlLines: number[];
+  event: { label: string; color: string; icon: string };
 }
 
 interface RaceEvent {
   id: number;
-  worker: string;
+  step: number;
+  label: string;
   color: string;
-  message: string;
   icon: string;
 }
 
-let raceEventId = 0;
+const WORKERS = [
+  { id: 'A', name: 'Worker A', color: '#22c55e' },
+  { id: 'B', name: 'Worker B', color: '#3b82f6' },
+  { id: 'C', name: 'Worker C', color: '#f43f5e' },
+];
+
+const ITEM_IDS = ['item-001', 'item-002', 'item-003'];
+
+// ─── SQL (shown only when "Show SQL" is toggled on) ─────────────────
 
 const claimSQL = `-- The magic: FOR UPDATE SKIP LOCKED
 UPDATE workitems_active
@@ -52,178 +76,400 @@ WHERE id = (
 )
 RETURNING *;`;
 
-export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive }) => {
-  const [queueItems, setQueueItems] = useState<QueueItem[]>([
-    { id: 'item-001', status: 'queued', claimedBy: null },
-    { id: 'item-002', status: 'queued', claimedBy: null },
-    { id: 'item-003', status: 'queued', claimedBy: null },
-  ]);
-  const [workers, setWorkers] = useState<RaceWorker[]>([
-    { id: 'w1', name: 'worker-A', color: '#22c55e', state: 'waiting', targetItem: null, message: 'Idle — waiting to claim' },
-    { id: 'w2', name: 'worker-B', color: '#3b82f6', state: 'waiting', targetItem: null, message: 'Idle — waiting to claim' },
-    { id: 'w3', name: 'worker-C', color: '#f43f5e', state: 'waiting', targetItem: null, message: 'Idle — waiting to claim' },
-  ]);
-  const [events, setEvents] = useState<RaceEvent[]>([]);
-  const [racing, setRacing] = useState(false);
-  const [highlightLine, setHighlightLine] = useState<number[]>([]);
+// ─── Phase metadata + explainer ─────────────────────────────────────
 
-  const addEvent = useCallback((worker: string, color: string, message: string, icon: string) => {
+const PHASE_ORDER: RacePhase[] = ['ask', 'lock-a', 'skip', 'lock-bc', 'commit'];
+
+const PHASE_META: Record<RacePhase, { label: string; color: string; icon: string }> = {
+  ask:      { label: '1. All workers ask',          color: '#94a3b8', icon: '🔍' },
+  'lock-a': { label: '2. Postgres locks for A',     color: '#22c55e', icon: '🔒' },
+  skip:     { label: '3. B & C skip locked rows',   color: '#fbbf24', icon: '⏭' },
+  'lock-bc':{ label: '4. B & C lock their rows',    color: '#3b82f6', icon: '🔒' },
+  commit:   { label: '5. All three claim — done',   color: '#22c55e', icon: '✅' },
+};
+
+const PHASE_EXPLAINER: Record<RacePhase, { headline: string; detail: string }> = {
+  ask: {
+    headline: 'All three workers ask the database for work — at the exact same moment.',
+    detail:  'They don\'t coordinate with each other. They don\'t check who else is asking. They each fire a SELECT and let the database sort it out.',
+  },
+  'lock-a': {
+    headline: 'Postgres picks one winner per row. Worker A gets a lock on item-001.',
+    detail:  'The FOR UPDATE clause tells Postgres "lock this row while I think about it". Only one transaction can hold a lock at a time — A got there first.',
+  },
+  skip: {
+    headline: 'Workers B and C see item-001 is locked — and instead of waiting, they skip it.',
+    detail:  'That\'s what SKIP LOCKED means. Without it, B and C would block, waiting for A. With it, they immediately move on and try the next row.',
+  },
+  'lock-bc': {
+    headline: 'Worker B locks item-002. Worker C skips both locked rows and locks item-003.',
+    detail:  'Each worker ends up with a different row — automatically. No retry logic, no application-level coordination, no "who gets what" negotiation.',
+  },
+  commit: {
+    headline: 'All three workers commit their claims and start processing. Zero conflicts.',
+    detail:  'Three workers, three rows, three claims, in one round-trip per worker. No duplicates. No deadlocks. No application code needed beyond the SQL itself.',
+  },
+};
+
+// ─── Helpers to build step state ────────────────────────────────────
+
+const idleWorkers = (): WorkerState[] => WORKERS.map(() => ({
+  state: 'idle', target: null, message: 'Idle — waiting to claim',
+}));
+
+const queuedItems = (): ItemState[] => ITEM_IDS.map(id => ({
+  id, status: 'queued', claimedBy: null,
+}));
+
+// ─── Race steps (state snapshots) ───────────────────────────────────
+
+const RACE_STEPS: RaceStep[] = [
+  // Step 1 — All workers fire SELECT concurrently
+  {
+    phase: 'ask',
+    workers: [
+      { state: 'scanning', target: null, message: 'SELECT FROM workitems_active WHERE status = queued …' },
+      { state: 'scanning', target: null, message: 'SELECT FROM workitems_active WHERE status = queued …' },
+      { state: 'scanning', target: null, message: 'SELECT FROM workitems_active WHERE status = queued …' },
+    ],
+    items: queuedItems(),
+    sqlLines: [10, 11, 12, 13, 14, 15, 16],
+    event: { label: 'All 3 workers fire SELECT at the same time — none of them coordinate with each other', color: '#94a3b8', icon: '🔍' },
+  },
+  // Step 2 — Postgres applies FOR UPDATE: A wins item-001
+  {
+    phase: 'lock-a',
+    workers: [
+      { state: 'locked', target: 'item-001', message: 'FOR UPDATE → locked item-001 ✓' },
+      { state: 'scanning', target: 'item-001', message: 'examining item-001 …' },
+      { state: 'scanning', target: 'item-001', message: 'examining item-001 …' },
+    ],
+    items: [
+      { id: 'item-001', status: 'locked', claimedBy: 'Worker A', claimColor: '#22c55e' },
+      { id: 'item-002', status: 'queued', claimedBy: null },
+      { id: 'item-003', status: 'queued', claimedBy: null },
+    ],
+    sqlLines: [17],
+    event: { label: 'Postgres locks item-001 for Worker A (FOR UPDATE) — A is the winner for this row', color: '#22c55e', icon: '🔒' },
+  },
+  // Step 3 — B and C see lock, SKIP LOCKED to next row
+  {
+    phase: 'skip',
+    workers: [
+      { state: 'locked', target: 'item-001', message: 'FOR UPDATE → locked item-001 ✓' },
+      { state: 'skipping', target: 'item-002', message: 'item-001 locked → SKIP LOCKED → trying item-002' },
+      { state: 'skipping', target: 'item-002', message: 'item-001 locked → SKIP LOCKED → trying item-002' },
+    ],
+    items: [
+      { id: 'item-001', status: 'locked', claimedBy: 'Worker A', claimColor: '#22c55e' },
+      { id: 'item-002', status: 'queued', claimedBy: null },
+      { id: 'item-003', status: 'queued', claimedBy: null },
+    ],
+    sqlLines: [18],
+    event: { label: 'B & C see item-001 is locked — they SKIP it instead of waiting, and try item-002 next', color: '#fbbf24', icon: '⏭' },
+  },
+  // Step 4 — Postgres locks item-002 for B, C skips again to item-003
+  {
+    phase: 'lock-bc',
+    workers: [
+      { state: 'locked', target: 'item-001', message: 'holds item-001 ✓' },
+      { state: 'locked', target: 'item-002', message: 'FOR UPDATE → locked item-002 ✓' },
+      { state: 'locked', target: 'item-003', message: 'SKIP LOCKED → locked item-003 ✓' },
+    ],
+    items: [
+      { id: 'item-001', status: 'locked', claimedBy: 'Worker A', claimColor: '#22c55e' },
+      { id: 'item-002', status: 'locked', claimedBy: 'Worker B', claimColor: '#3b82f6' },
+      { id: 'item-003', status: 'locked', claimedBy: 'Worker C', claimColor: '#f43f5e' },
+    ],
+    sqlLines: [17, 18],
+    event: { label: 'B locks item-002. C skips both locked rows and locks item-003. All three workers now hold different rows.', color: '#3b82f6', icon: '🔒' },
+  },
+  // Step 5 — All three commit UPDATE status=running
+  {
+    phase: 'commit',
+    workers: [
+      { state: 'claimed', target: 'item-001', message: 'UPDATE status=running → claimed item-001' },
+      { state: 'claimed', target: 'item-002', message: 'UPDATE status=running → claimed item-002' },
+      { state: 'claimed', target: 'item-003', message: 'UPDATE status=running → claimed item-003' },
+    ],
+    items: [
+      { id: 'item-001', status: 'claimed', claimedBy: 'Worker A', claimColor: '#22c55e' },
+      { id: 'item-002', status: 'claimed', claimedBy: 'Worker B', claimColor: '#3b82f6' },
+      { id: 'item-003', status: 'claimed', claimedBy: 'Worker C', claimColor: '#f43f5e' },
+    ],
+    sqlLines: [2, 3, 4, 5, 6, 7],
+    event: { label: 'All three workers commit their claims (UPDATE SET status=running). Zero conflicts, zero waits, zero deadlocks.', color: '#22c55e', icon: '🎯' },
+  },
+];
+
+// ─── Keyboard hint style ────────────────────────────────────────────
+
+const kbdStyle: React.CSSProperties = {
+  display: 'inline-block',
+  padding: '1px 5px',
+  margin: '0 2px',
+  fontSize: 10,
+  fontFamily: 'monospace',
+  background: '#1e293b',
+  border: '1px solid #334155',
+  borderRadius: 3,
+  color: '#cbd5e1',
+};
+
+// ─── Main Slide ─────────────────────────────────────────────────────
+
+let raceEventId = 0;
+
+export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) => {
+  // Pulse the mini-architecture for the first ~1.6s after the slide opens — the
+  // "zoom in" cue that orients the audience to which part of the system this slide is about.
+  const [zoomPulse, setZoomPulse] = useState(true);
+  // -1 = nothing fired; otherwise index of last fired step
+  const [currentStepIdx, setCurrentStepIdx] = useState(-1);
+  const [workers, setWorkers] = useState<WorkerState[]>(idleWorkers());
+  const [items, setItems] = useState<ItemState[]>(queuedItems());
+  const [highlightLines, setHighlightLines] = useState<number[]>([]);
+  const [events, setEvents] = useState<RaceEvent[]>([]);
+  const [showSQL, setShowSQL] = useState(false);
+
+  const currentStepIdxRef = useRef(-1);
+  const logBottomRef = useRef<HTMLDivElement | null>(null);
+  currentStepIdxRef.current = currentStepIdx;
+
+  // Auto-scroll log on event change
+  useEffect(() => {
+    logBottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [events.length]);
+
+  const fireStep = useCallback((i: number) => {
+    const step = RACE_STEPS[i];
+    if (!step) return;
+    setWorkers(step.workers);
+    setItems(step.items);
+    setHighlightLines(step.sqlLines);
     raceEventId++;
-    setEvents(prev => [...prev.slice(-15), { id: raceEventId, worker, color, message, icon }]);
+    setEvents(prev => [...prev.slice(-15), {
+      id: raceEventId, step: i + 1,
+      label: step.event.label, color: step.event.color, icon: step.event.icon,
+    }]);
+    setCurrentStepIdx(i);
+    currentStepIdxRef.current = i;
+  }, []);
+
+  const clearState = useCallback(() => {
+    setWorkers(idleWorkers());
+    setItems(queuedItems());
+    setHighlightLines([]);
+    setEvents([]);
+    setCurrentStepIdx(-1);
+    currentStepIdxRef.current = -1;
+    raceEventId = 0;
   }, []);
 
   const runRace = useCallback(() => {
-    if (racing) return;
-    setRacing(true);
+    clearState();
+    fireStep(0);
+  }, [clearState, fireStep]);
 
-    // Reset
-    setQueueItems([
-      { id: 'item-001', status: 'queued', claimedBy: null },
-      { id: 'item-002', status: 'queued', claimedBy: null },
-      { id: 'item-003', status: 'queued', claimedBy: null },
-    ]);
-    setWorkers(prev => prev.map(w => ({ ...w, state: 'waiting' as const, targetItem: null, message: 'Starting claim race...' })));
-    setEvents([]);
-    raceEventId = 0;
+  const stepForward = useCallback(() => {
+    const next = currentStepIdxRef.current + 1;
+    if (next >= RACE_STEPS.length) return;
+    fireStep(next);
+  }, [fireStep]);
 
-    // Step 1: All workers start scanning
-    setTimeout(() => {
-      setHighlightLine([10, 11, 12, 13, 14, 15, 16]);
-      setWorkers(prev => prev.map(w => ({ ...w, state: 'scanning' as const, message: 'SELECT id FROM workitems_active WHERE status=queued...' })));
-      addEvent('All workers', '#94a3b8', 'Begin concurrent SELECT scan', '🔍');
-    }, 1000);
+  const reset = useCallback(() => {
+    clearState();
+  }, [clearState]);
 
-    // Step 2: Worker A locks item-001
-    setTimeout(() => {
-      setHighlightLine([17]);
-      setWorkers(prev => prev.map(w =>
-        w.id === 'w1' ? { ...w, state: 'locking' as const, targetItem: 'item-001', message: 'FOR UPDATE → locking item-001' } : w
-      ));
-      setQueueItems(prev => prev.map(i => i.id === 'item-001' ? { ...i, status: 'locked' } : i));
-      addEvent('worker-A', '#22c55e', 'FOR UPDATE locks item-001 (row lock acquired)', '🔒');
-    }, 3000);
+  const jumpToPhase = useCallback((p: RacePhase) => {
+    const firstIdx = RACE_STEPS.findIndex(s => s.phase === p);
+    if (firstIdx < 0) return;
+    clearState();
+    fireStep(firstIdx);
+  }, [clearState, fireStep]);
 
-    // Step 3: Worker B tries item-001, sees lock, SKIP LOCKED to item-002
-    setTimeout(() => {
-      setHighlightLine([17, 18]);
-      setWorkers(prev => prev.map(w =>
-        w.id === 'w2' ? { ...w, state: 'locking' as const, targetItem: 'item-001', message: 'item-001 locked! SKIP LOCKED → trying item-002' } : w
-      ));
-      addEvent('worker-B', '#3b82f6', 'item-001 locked → SKIP LOCKED → moving to item-002', '⏭️');
-    }, 5000);
+  // Keyboard shortcuts (capture phase to win against App's slide-nav handler)
+  useEffect(() => {
+    if (!isActive) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      const key = e.key;
+      const idx = currentStepIdxRef.current;
+      const atEnd = idx >= RACE_STEPS.length - 1;
+      const atStart = idx < 0;
 
-    setTimeout(() => {
-      setWorkers(prev => prev.map(w =>
-        w.id === 'w2' ? { ...w, targetItem: 'item-002', message: 'FOR UPDATE → locking item-002' } : w
-      ));
-      setQueueItems(prev => prev.map(i => i.id === 'item-002' ? { ...i, status: 'locked' } : i));
-      addEvent('worker-B', '#3b82f6', 'FOR UPDATE locks item-002 (row lock acquired)', '🔒');
-    }, 7000);
+      if (key === ' ' || key === 'ArrowRight' || key === 'ArrowDown' || key === 'PageDown') {
+        if (!atEnd) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (atStart) runRace();
+          else stepForward();
+        }
+        return;
+      }
+      if (key === 'r' || key === 'R') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        runRace();
+        return;
+      }
+      if (key === 'Escape' || key === '0') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        reset();
+        return;
+      }
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true } as any);
+  }, [isActive, runRace, stepForward, reset]);
 
-    // Step 4: Worker C skips both, gets item-003
-    setTimeout(() => {
-      setWorkers(prev => prev.map(w =>
-        w.id === 'w3' ? { ...w, state: 'locking' as const, targetItem: 'item-001', message: 'item-001 locked! item-002 locked! SKIP LOCKED → item-003' } : w
-      ));
-      addEvent('worker-C', '#f43f5e', 'item-001 locked, item-002 locked → SKIP LOCKED → item-003', '⏭️');
-    }, 9000);
-
-    setTimeout(() => {
-      setWorkers(prev => prev.map(w =>
-        w.id === 'w3' ? { ...w, targetItem: 'item-003', message: 'FOR UPDATE → locking item-003' } : w
-      ));
-      setQueueItems(prev => prev.map(i => i.id === 'item-003' ? { ...i, status: 'locked' } : i));
-      addEvent('worker-C', '#f43f5e', 'FOR UPDATE locks item-003 (row lock acquired)', '🔒');
-    }, 11000);
-
-    // Step 5: All workers commit their claims
-    setTimeout(() => {
-      setHighlightLine([2, 3, 4, 5, 6, 7]);
-      setWorkers(prev => prev.map(w => ({
-        ...w,
-        state: 'claimed' as const,
-        message: `CLAIMED ${w.id === 'w1' ? 'item-001' : w.id === 'w2' ? 'item-002' : 'item-003'}!`,
-      })));
-      setQueueItems([
-        { id: 'item-001', status: 'claimed', claimedBy: 'worker-A' },
-        { id: 'item-002', status: 'claimed', claimedBy: 'worker-B' },
-        { id: 'item-003', status: 'claimed', claimedBy: 'worker-C' },
-      ]);
-      addEvent('All workers', '#22c55e', 'UPDATE SET status=running — all claims committed!', '✅');
-      addEvent('System', '#fbbf24', 'Zero conflicts, zero waits, zero deadlocks', '🎯');
-      setRacing(false);
-    }, 13500);
-  }, [racing, addEvent]);
-
+  // Reset on slide deactivate
   useEffect(() => {
     if (!isActive) {
-      setRacing(false);
-      setHighlightLine([]);
-      setQueueItems([
-        { id: 'item-001', status: 'queued', claimedBy: null },
-        { id: 'item-002', status: 'queued', claimedBy: null },
-        { id: 'item-003', status: 'queued', claimedBy: null },
-      ]);
-      setWorkers(prev => prev.map(w => ({ ...w, state: 'waiting' as const, targetItem: null, message: 'Idle — waiting to claim' })));
-      setEvents([]);
-      raceEventId = 0;
+      clearState();
     }
+  }, [isActive, clearState]);
+
+  // Stop the zoom-pulse after ~1.6s when the slide opens
+  useEffect(() => {
+    if (!isActive) return;
+    setZoomPulse(true);
+    const t = setTimeout(() => setZoomPulse(false), 1600);
+    return () => clearTimeout(t);
   }, [isActive]);
 
   if (!isActive) return null;
+
+  const isAtEnd = currentStepIdx >= RACE_STEPS.length - 1;
+  const isAtStart = currentStepIdx < 0;
+  const currentPhase: RacePhase | null = currentStepIdx >= 0 ? RACE_STEPS[currentStepIdx].phase : null;
+
+  const phaseState = (p: RacePhase): 'pending' | 'active' | 'done' => {
+    if (isAtStart) return 'pending';
+    const firstIdx = RACE_STEPS.findIndex(s => s.phase === p);
+    const lastIdx = RACE_STEPS.map(s => s.phase).lastIndexOf(p);
+    if (currentStepIdx < firstIdx) return 'pending';
+    if (currentStepIdx >= firstIdx && currentStepIdx <= lastIdx) return 'active';
+    return 'done';
+  };
+
+  const ctrlBtn = (label: string, onClick: () => void, opts: { color?: string; disabled?: boolean; primary?: boolean } = {}) => (
+    <motion.button
+      whileHover={opts.disabled ? undefined : { scale: 1.05 }}
+      whileTap={opts.disabled ? undefined : { scale: 0.95 }}
+      onClick={onClick}
+      disabled={opts.disabled}
+      style={{
+        padding: '7px 14px',
+        borderRadius: 8,
+        border: `2px solid ${opts.disabled ? '#334155' : (opts.color || '#64748b')}`,
+        background: opts.disabled ? '#1e293b' : opts.primary ? `${opts.color || '#fbbf24'}20` : 'transparent',
+        color: opts.disabled ? '#475569' : (opts.color || '#cbd5e1'),
+        cursor: opts.disabled ? 'not-allowed' : 'pointer',
+        fontSize: 12,
+        fontWeight: 700,
+        fontFamily: 'monospace',
+      }}
+    >{label}</motion.button>
+  );
 
   return (
     <div style={{
       display: 'flex',
       flexDirection: 'column',
       height: '100%',
-      padding: '30px 40px',
-      gap: 12,
+      padding: '24px 36px',
+      gap: 10,
     }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <motion.h2
-          initial={{ opacity: 0, x: -30 }}
-          animate={{ opacity: 1, x: 0 }}
-          style={{ fontSize: 30, fontWeight: 700, color: '#e2e8f0', margin: 0 }}
-        >
-          The Claim Mechanism
-        </motion.h2>
-        <motion.button
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          onClick={runRace}
-          disabled={racing}
-          style={{
-            padding: '8px 20px',
-            borderRadius: 8,
-            border: '2px solid #fbbf24',
-            background: racing ? '#334155' : '#fbbf2420',
-            color: racing ? '#64748b' : '#fbbf24',
-            cursor: racing ? 'not-allowed' : 'pointer',
-            fontSize: 13,
-            fontWeight: 700,
-            fontFamily: 'monospace',
-          }}
-        >
-          {racing ? '● Race running...' : '▶ Run Claim Race'}
-        </motion.button>
-      </div>
-
-      <div style={{ flex: 1, display: 'flex', gap: 16, minHeight: 0 }}>
-        {/* Left: SQL */}
-        <div style={{ flex: 1, overflow: 'auto' }}>
-          <CodeBlock
-            code={claimSQL}
-            language="sql"
-            title="repository.go — ClaimWorkItem"
-            highlightLines={highlightLine}
-            fontSize={11}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+          <motion.h2
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            style={{ fontSize: 24, fontWeight: 700, color: '#e2e8f0', margin: 0 }}
+          >
+            The Claim Mechanism
+            <span style={{ fontSize: 12, color: '#fbbf24', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
+              · zoom in · Worker ↔ Postgres
+            </span>
+          </motion.h2>
+          <ArchitectureMini
+            highlight={['worker', 'postgres']}
+            pulse={zoomPulse}
+            onClick={goToSlide ? () => goToSlide('Architecture') : undefined}
+            caption="you are here"
+            subcaption="the queue handoff"
           />
         </div>
 
-        {/* Right: Race visualization */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <span style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace', marginRight: 4 }}>
+            Step {Math.max(currentStepIdx + 1, 0)} / {RACE_STEPS.length}
+          </span>
+          {isAtStart
+            ? ctrlBtn('▶ Run Race', runRace, { color: '#fbbf24', primary: true })
+            : isAtEnd
+              ? ctrlBtn('↻ Restart', runRace, { color: '#fbbf24', primary: true })
+              : ctrlBtn('Step →', stepForward, { color: '#22c55e', primary: true })
+          }
+          {ctrlBtn('Reset', reset, { color: '#64748b', disabled: isAtStart })}
+        </div>
+      </div>
+
+      {/* Phase chip strip */}
+      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        {PHASE_ORDER.map((p, i) => {
+          const meta = PHASE_META[p];
+          const state = phaseState(p);
+          const isActive = state === 'active';
+          const isDone = state === 'done';
+          const bg = isActive ? `${meta.color}25` : isDone ? `${meta.color}10` : '#1e293b';
+          const border = isActive ? meta.color : isDone ? `${meta.color}60` : '#334155';
+          const textColor = isActive ? meta.color : isDone ? `${meta.color}aa` : '#64748b';
+          return (
+            <React.Fragment key={p}>
+              <motion.button
+                onClick={() => jumpToPhase(p)}
+                whileHover={{ scale: 1.06 }}
+                whileTap={{ scale: 0.94 }}
+                animate={isActive ? { scale: [1, 1.03, 1] } : { scale: 1 }}
+                transition={isActive ? { repeat: Infinity, duration: 1.5 } : { duration: 0.2 }}
+                title={`Jump to “${meta.label}”`}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 5,
+                  padding: '5px 11px',
+                  borderRadius: 999,
+                  background: bg,
+                  border: `1.5px solid ${border}`,
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: textColor,
+                  fontFamily: 'monospace',
+                  cursor: 'pointer',
+                }}
+              >
+                <span style={{ fontSize: 12 }}>{isDone ? '✓' : meta.icon}</span>
+                <span>{meta.label}</span>
+              </motion.button>
+              {i < PHASE_ORDER.length - 1 && (
+                <span style={{ color: '#334155', fontSize: 13 }}>→</span>
+              )}
+            </React.Fragment>
+          );
+        })}
+        <span style={{ marginLeft: 'auto', fontSize: 10, color: '#475569', fontFamily: 'monospace' }} title="Keyboard shortcuts">
+          <kbd style={kbdStyle}>Space</kbd> next ·{' '}
+          <kbd style={kbdStyle}>R</kbd> restart ·{' '}
+          <kbd style={kbdStyle}>Esc</kbd> reset
+        </span>
+      </div>
+
+      <div style={{ flex: 1, display: 'flex', gap: 14, minHeight: 0 }}>
+        {/* Left column: queue + workers */}
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
           {/* Queue items */}
           <div style={{
             background: '#1e293b',
@@ -232,49 +478,49 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive }) => {
             padding: 14,
           }}>
             <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', marginBottom: 10, letterSpacing: '0.05em' }}>
-              Work Items Queue
+              Work items queue (in Postgres)
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
-              {queueItems.map(item => (
-                <motion.div
-                  key={item.id}
-                  layout
-                  animate={{
-                    borderColor: item.status === 'locked' ? '#fbbf24' :
-                                item.status === 'claimed' ? '#22c55e' : '#334155',
-                    background: item.status === 'locked' ? '#fbbf2415' :
-                               item.status === 'claimed' ? '#22c55e15' : '#0f172a',
-                  }}
-                  style={{
-                    flex: 1,
-                    padding: 12,
-                    borderRadius: 8,
-                    border: '2px solid',
-                    textAlign: 'center',
-                    transition: 'border-color 0.3s, background 0.3s',
-                  }}
-                >
-                  <div style={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 700, color: '#cbd5e1' }}>
-                    {item.id}
-                  </div>
-                  <div style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    fontFamily: 'monospace',
-                    marginTop: 4,
-                    color: item.status === 'queued' ? '#fbbf24' :
-                           item.status === 'locked' ? '#f97316' :
-                           '#22c55e',
-                  }}>
-                    {item.status === 'locked' && '🔒 '}{item.status.toUpperCase()}
-                  </div>
-                  {item.claimedBy && (
-                    <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>
-                      → {item.claimedBy}
+              {items.map(item => {
+                const ringColor = item.status === 'locked' ? (item.claimColor || '#fbbf24')
+                  : item.status === 'claimed' ? (item.claimColor || '#22c55e')
+                  : '#334155';
+                const bg = item.status === 'locked' ? `${item.claimColor || '#fbbf24'}15`
+                  : item.status === 'claimed' ? `${item.claimColor || '#22c55e'}15`
+                  : '#0f172a';
+                return (
+                  <motion.div
+                    key={item.id}
+                    layout
+                    animate={{ borderColor: ringColor, background: bg }}
+                    style={{
+                      flex: 1,
+                      padding: 14,
+                      borderRadius: 8,
+                      border: '2px solid',
+                      textAlign: 'center',
+                    }}
+                  >
+                    <div style={{ fontFamily: 'monospace', fontSize: 14, fontWeight: 700, color: '#cbd5e1' }}>
+                      {item.id}
                     </div>
-                  )}
-                </motion.div>
-              ))}
+                    <div style={{
+                      fontSize: 12,
+                      fontWeight: 700,
+                      fontFamily: 'monospace',
+                      marginTop: 5,
+                      color: item.status === 'queued' ? '#94a3b8' : ringColor,
+                    }}>
+                      {item.status === 'locked' && '🔒 '}{item.status === 'claimed' && '✓ '}{item.status.toUpperCase()}
+                    </div>
+                    {item.claimedBy && (
+                      <div style={{ fontSize: 11, color: ringColor, marginTop: 3, fontFamily: 'monospace', fontWeight: 600 }}>
+                        {item.claimedBy}
+                      </div>
+                    )}
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
 
@@ -286,69 +532,72 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive }) => {
             padding: 14,
           }}>
             <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', marginBottom: 10, letterSpacing: '0.05em' }}>
-              Concurrent Workers
+              Three workers racing
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {workers.map(worker => (
-                <motion.div
-                  key={worker.id}
-                  layout
-                  animate={{
-                    borderColor: worker.state === 'claimed' ? `${worker.color}60` :
-                                worker.state === 'locking' ? '#fbbf2460' : '#33415580',
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: '8px 12px',
-                    background: '#0f172a',
-                    borderRadius: 8,
-                    border: '1px solid',
-                    transition: 'border-color 0.3s',
-                  }}
-                >
+              {WORKERS.map((w, i) => {
+                const wState = workers[i];
+                const dotColor = wState.state === 'claimed' || wState.state === 'locked' ? w.color
+                  : wState.state === 'scanning' ? '#fbbf24'
+                  : wState.state === 'skipping' ? '#f97316'
+                  : '#475569';
+                const pulsing = wState.state === 'scanning' || wState.state === 'skipping';
+                return (
                   <motion.div
+                    key={w.id}
+                    layout
                     animate={{
-                      background: worker.state === 'claimed' ? worker.color :
-                                 worker.state === 'scanning' ? '#fbbf24' :
-                                 worker.state === 'locking' ? '#f97316' :
-                                 '#475569',
-                      boxShadow: worker.state === 'scanning' || worker.state === 'locking'
-                        ? [`0 0 0 0 ${worker.color}40`, `0 0 0 5px transparent`]
-                        : 'none',
+                      borderColor: (wState.state === 'claimed' || wState.state === 'locked')
+                        ? `${w.color}80`
+                        : pulsing ? '#fbbf2480' : '#33415580',
                     }}
-                    transition={{
-                      boxShadow: (worker.state === 'scanning' || worker.state === 'locking') ? { repeat: Infinity, duration: 0.6 } : {},
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
+                      padding: '10px 14px',
+                      background: '#0f172a',
+                      borderRadius: 8,
+                      border: '1.5px solid',
                     }}
-                    style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0 }}
-                  />
-                  <span style={{
-                    fontSize: 12,
-                    fontFamily: 'monospace',
-                    fontWeight: 700,
-                    color: worker.color,
-                    minWidth: 80,
-                  }}>
-                    {worker.name}
-                  </span>
-                  <span style={{ fontSize: 11, color: '#94a3b8', fontFamily: 'monospace', flex: 1 }}>
-                    {worker.message}
-                  </span>
-                  {worker.state === 'claimed' && (
+                  >
+                    <motion.div
+                      animate={pulsing
+                        ? { scale: [1, 1.35, 1], opacity: [0.8, 1, 0.8] }
+                        : { scale: 1, opacity: 1 }}
+                      transition={pulsing ? { repeat: Infinity, duration: 0.9 } : { duration: 0.2 }}
+                      style={{
+                        width: 10, height: 10, borderRadius: '50%',
+                        background: dotColor, flexShrink: 0,
+                      }}
+                    />
                     <span style={{
-                      fontSize: 10,
+                      fontSize: 13,
+                      fontFamily: 'monospace',
                       fontWeight: 700,
-                      color: '#22c55e',
-                      background: '#22c55e15',
-                      padding: '2px 8px',
-                      borderRadius: 4,
+                      color: w.color,
+                      minWidth: 80,
                     }}>
-                      CLAIMED
+                      {w.name}
                     </span>
-                  )}
-                </motion.div>
-              ))}
+                    <span style={{ fontSize: 12, color: '#94a3b8', fontFamily: 'monospace', flex: 1 }}>
+                      {wState.message}
+                    </span>
+                    {wState.state === 'claimed' && (
+                      <span style={{
+                        fontSize: 11,
+                        fontWeight: 700,
+                        color: '#22c55e',
+                        background: '#22c55e15',
+                        padding: '3px 10px',
+                        borderRadius: 4,
+                      }}>
+                        CLAIMED
+                      </span>
+                    )}
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
 
@@ -361,6 +610,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive }) => {
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
+            minHeight: 0,
           }}>
             <div style={{
               padding: '6px 12px',
@@ -368,41 +618,178 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive }) => {
               fontSize: 11,
               fontWeight: 600,
               color: '#64748b',
-              textTransform: 'uppercase',
+              fontFamily: 'monospace',
             }}>
-              Race Events
+              📋 Race events
             </div>
             <div style={{ flex: 1, overflow: 'auto', padding: '2px 0' }}>
               <AnimatePresence>
-                {events.map(ev => (
-                  <motion.div
-                    key={ev.id}
-                    initial={{ opacity: 0, x: 10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    style={{
-                      padding: '4px 12px',
-                      borderBottom: '1px solid #1e293b',
-                      fontSize: 10,
-                      display: 'flex',
-                      gap: 6,
-                      alignItems: 'flex-start',
-                    }}
-                  >
-                    <span>{ev.icon}</span>
-                    <span style={{ color: ev.color, fontWeight: 600, fontFamily: 'monospace' }}>{ev.worker}</span>
-                    <span style={{ color: '#94a3b8' }}>{ev.message}</span>
-                  </motion.div>
-                ))}
+                {events.map((ev, i) => {
+                  const isLatest = i === events.length - 1;
+                  return (
+                    <motion.div
+                      key={ev.id}
+                      initial={{ opacity: 0, x: 10, height: 0 }}
+                      animate={{ opacity: 1, x: 0, height: 'auto' }}
+                      style={{
+                        padding: isLatest ? '10px 12px' : '6px 12px',
+                        borderBottom: '1px solid #1e293b',
+                        borderLeft: isLatest ? `3px solid ${ev.color}` : '3px solid transparent',
+                        background: isLatest ? `${ev.color}0e` : 'transparent',
+                      }}
+                    >
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                        <span style={{
+                          flexShrink: 0,
+                          width: isLatest ? 24 : 20,
+                          height: isLatest ? 24 : 20,
+                          borderRadius: '50%',
+                          background: `${ev.color}22`,
+                          border: `1.5px solid ${ev.color}`,
+                          color: ev.color,
+                          fontSize: isLatest ? 11 : 10,
+                          fontWeight: 700,
+                          fontFamily: 'monospace',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          lineHeight: 1,
+                        }}>{ev.step}</span>
+                        <span style={{ fontSize: isLatest ? 14 : 12, flexShrink: 0 }}>{ev.icon}</span>
+                        <div style={{
+                          fontSize: isLatest ? 12 : 11,
+                          color: ev.color,
+                          lineHeight: 1.4,
+                          fontWeight: isLatest ? 600 : 400,
+                        }}>{ev.label}</div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
               </AnimatePresence>
+              <div ref={logBottomRef} />
               {events.length === 0 && (
-                <div style={{ padding: 16, textAlign: 'center', color: '#334155', fontSize: 11, fontStyle: 'italic' }}>
-                  Click "Run Claim Race" to see FOR UPDATE SKIP LOCKED in action
+                <div style={{ padding: 20, textAlign: 'center', color: '#334155', fontSize: 11, fontStyle: 'italic' }}>
+                  Press <kbd style={kbdStyle}>Space</kbd> or click <strong>▶ Run Race</strong> — walk the race one step at a time.
                 </div>
               )}
             </div>
           </div>
         </div>
+
+        {/* Right column: SQL panel (collapsible) */}
+        <div style={{
+          width: showSQL ? 360 : 44,
+          background: '#0f172a',
+          border: '1px solid #334155',
+          borderRadius: 10,
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          transition: 'width 0.25s',
+          flexShrink: 0,
+        }}>
+          <button
+            onClick={() => setShowSQL(s => !s)}
+            style={{
+              padding: '8px 10px',
+              border: 'none',
+              borderBottom: showSQL ? '1px solid #334155' : 'none',
+              background: '#1e293b',
+              color: '#cbd5e1',
+              cursor: 'pointer',
+              fontSize: 11,
+              fontWeight: 700,
+              fontFamily: 'monospace',
+              textAlign: showSQL ? 'left' : 'center',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: showSQL ? 'space-between' : 'center',
+              gap: 6,
+              flexShrink: 0,
+            }}
+            title={showSQL ? 'Hide the SQL' : 'Show the SQL behind this'}
+          >
+            {showSQL ? (
+              <>
+                <span>📜 Behind the scenes — the SQL</span>
+                <span>✕</span>
+              </>
+            ) : (
+              <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>SHOW SQL ▸</span>
+            )}
+          </button>
+          {showSQL && (
+            <div style={{ flex: 1, overflow: 'auto', padding: 8 }}>
+              <CodeBlock
+                code={claimSQL}
+                language="sql"
+                title="repository.go — ClaimWorkItem"
+                highlightLines={highlightLines}
+                fontSize={10}
+              />
+              <div style={{ marginTop: 10, padding: '8px 10px', background: '#1e293b', borderRadius: 6, fontSize: 10, color: '#94a3b8', lineHeight: 1.5 }}>
+                <strong style={{ color: '#fbbf24' }}>FOR UPDATE</strong> = "lock this row while I think about it".<br />
+                <strong style={{ color: '#fbbf24' }}>SKIP LOCKED</strong> = "if another transaction has it locked, skip it — give me the next one."
+              </div>
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Phase explainer (plain English) */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentPhase ?? 'idle'}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.25 }}
+          style={{
+            padding: '10px 16px',
+            background: currentPhase ? `${PHASE_META[currentPhase].color}10` : '#0f172a',
+            border: `1.5px solid ${currentPhase ? `${PHASE_META[currentPhase].color}60` : '#1e293b'}`,
+            borderRadius: 10,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
+          }}
+        >
+          <span style={{ fontSize: 26, flexShrink: 0 }}>
+            {currentPhase ? PHASE_META[currentPhase].icon : '💡'}
+          </span>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            {currentPhase ? (
+              <>
+                <div style={{
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: PHASE_META[currentPhase].color,
+                  fontFamily: 'monospace',
+                  marginBottom: 3,
+                }}>
+                  {PHASE_META[currentPhase].label}
+                </div>
+                <div style={{ fontSize: 14, color: '#e2e8f0', lineHeight: 1.4 }}>
+                  {PHASE_EXPLAINER[currentPhase].headline}
+                </div>
+                <div style={{ fontSize: 11, color: '#94a3b8', lineHeight: 1.45, marginTop: 3 }}>
+                  {PHASE_EXPLAINER[currentPhase].detail}
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#94a3b8', fontFamily: 'monospace', marginBottom: 3 }}>
+                  The one clever trick
+                </div>
+                <div style={{ fontSize: 13, color: '#cbd5e1', lineHeight: 1.45 }}>
+                  Many workers, one queue. <strong>How does Postgres make sure no two workers grab the same job?</strong> The answer is one SQL clause: <code style={{ background: '#1e293b', padding: '1px 6px', borderRadius: 3, color: '#fbbf24' }}>FOR UPDATE SKIP LOCKED</code>. Watch three workers race for three jobs — and never collide.
+                </div>
+              </>
+            )}
+          </div>
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 };

@@ -1,42 +1,80 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SlideProps } from '../types';
+import { ArchitectureMini } from '../components/ArchitectureMini';
 
 // ─── Schema data ─────────────────────────────────────────────────────
+
+type ColRole = 'identity' | 'status' | 'claim' | 'data' | 'lifecycle';
 
 interface Column {
   name: string;
   type: string;
+  /** Plain-English purpose — shown by default */
   description: string;
+  /** Which conceptual group this column belongs to */
+  role: ColRole;
   highlight?: boolean;
 }
 
+const ROLE_META: Record<ColRole, { label: string; color: string }> = {
+  identity:  { label: 'Identity',  color: '#94a3b8' },
+  status:    { label: 'Status',    color: '#fbbf24' },
+  claim:     { label: 'Claim',     color: '#f43f5e' },
+  data:      { label: 'Data',      color: '#8b5cf6' },
+  lifecycle: { label: 'Lifecycle', color: '#06b6d4' },
+};
+
+const ROLE_ORDER: ColRole[] = ['identity', 'status', 'claim', 'data', 'lifecycle'];
+
 const activeColumns: Column[] = [
-  { name: 'id', type: 'uuid PK', description: 'Unique operation identifier', highlight: true },
-  { name: 'status', type: 'workitem_status', description: 'queued | running | done | failed | canceled', highlight: true },
-  { name: 'created_at', type: 'timestamp', description: 'When the item was enqueued' },
-  { name: 'compute_request', type: 'bytea', description: 'Serialized protobuf request' },
-  { name: 'metadata_jsonb', type: 'jsonb', description: 'Tracer context, account_id, remote_dev' },
-  { name: 'claimed_at', type: 'timestamp', description: 'When a worker claimed this item' },
-  { name: 'claimed_count', type: 'integer', description: 'How many times claimed (retry tracking)', highlight: true },
-  { name: 'claimed_until', type: 'timestamp', description: 'Claim expiry — heartbeat extends this', highlight: true },
-  { name: 'claimed_by', type: 'text', description: 'Worker ID holding the claim', highlight: true },
-  { name: 'expires_at', type: 'timestamp', description: 'When item expires from queue entirely' },
-  { name: 'cache_key', type: 'text', description: 'Optional deduplication key' },
-  { name: 'version', type: 'text', description: 'Resolved worker semantic version' },
+  { name: 'id',              type: 'uuid PK',          role: 'identity', highlight: true,
+    description: 'Unique identifier — the "name" the client polls with' },
+  { name: 'cache_key',       type: 'text',             role: 'identity',
+    description: 'Optional dedup key — same key returns the same job' },
+  { name: 'status',          type: 'workitem_status',  role: 'status',   highlight: true,
+    description: 'queued · running · done · failed · canceled' },
+  { name: 'claimed_by',      type: 'text',             role: 'claim',    highlight: true,
+    description: 'Which worker currently holds the claim' },
+  { name: 'claimed_at',      type: 'timestamp',        role: 'claim',
+    description: 'When the current worker picked it up' },
+  { name: 'claimed_count',   type: 'integer',          role: 'claim',    highlight: true,
+    description: 'How many workers have grabbed it (for retry limiting)' },
+  { name: 'claimed_until',   type: 'timestamp',        role: 'claim',    highlight: true,
+    description: 'When the claim expires — extended by each heartbeat' },
+  { name: 'compute_request', type: 'bytea',            role: 'data',
+    description: 'The serialized request payload (your input)' },
+  { name: 'metadata_jsonb',  type: 'jsonb',            role: 'data',
+    description: 'Tracer context, account id, request metadata' },
+  { name: 'version',         type: 'text',             role: 'data',
+    description: 'Worker version that should handle this job' },
+  { name: 'created_at',      type: 'timestamp',        role: 'lifecycle',
+    description: 'When the job was first enqueued' },
+  { name: 'expires_at',      type: 'timestamp',        role: 'lifecycle',
+    description: 'Hard deadline — give up after this point' },
 ];
 
 const inactiveColumns: Column[] = [
-  { name: 'id', type: 'uuid PK', description: 'Same ID from active table' },
-  { name: 'status', type: 'workitem_status', description: 'done | failed | canceled | expired | deleted', highlight: true },
-  { name: 'output_data', type: 'bytea', description: 'Serialized result or error protobuf', highlight: true },
-  { name: 'finished_at', type: 'timestamp', description: 'When the item completed', highlight: true },
-  { name: 'deleted_at', type: 'timestamp', description: 'For soft-delete tracking' },
-  { name: 'created_at', type: 'timestamp', description: 'When the item was enqueued' },
-  { name: 'compute_request', type: 'bytea', description: 'Serialized protobuf request' },
-  { name: 'metadata_jsonb', type: 'jsonb', description: 'Tracer context, account_id, remote_dev' },
-  { name: 'cache_key', type: 'text', description: 'Optional deduplication key' },
-  { name: 'version', type: 'text', description: 'Resolved worker semantic version' },
+  { name: 'id',              type: 'uuid PK',          role: 'identity', highlight: true,
+    description: 'Same id as in the active table (same job)' },
+  { name: 'cache_key',       type: 'text',             role: 'identity',
+    description: 'Dedup key — kept for repeat lookups' },
+  { name: 'status',          type: 'workitem_status',  role: 'status',   highlight: true,
+    description: 'done · failed · canceled · expired · deleted' },
+  { name: 'output_data',     type: 'bytea',            role: 'data',     highlight: true,
+    description: 'The result payload — or the error, if it failed' },
+  { name: 'compute_request', type: 'bytea',            role: 'data',
+    description: 'Original request, kept for audit/retry' },
+  { name: 'metadata_jsonb',  type: 'jsonb',            role: 'data',
+    description: 'Tracer context, account id, request metadata' },
+  { name: 'version',         type: 'text',             role: 'data',
+    description: 'Worker version that handled this job' },
+  { name: 'created_at',      type: 'timestamp',        role: 'lifecycle',
+    description: 'When the job was first enqueued' },
+  { name: 'finished_at',     type: 'timestamp',        role: 'lifecycle', highlight: true,
+    description: 'When the job finished (done, failed, canceled)' },
+  { name: 'deleted_at',      type: 'timestamp',        role: 'lifecycle',
+    description: 'Soft-delete timestamp (for cleanup)' },
 ];
 
 // ─── Sample data at each lifecycle stage ─────────────────────────────
@@ -45,14 +83,13 @@ interface SampleRow {
   [key: string]: string;
 }
 
-const lifecycleStages: { label: string; color: string; icon: string; activeRow: SampleRow | null; inactiveRow: SampleRow | null; highlight: string[] }[] = [
+const lifecycleStages: { label: string; color: string; icon: string; activeRow: SampleRow | null; inactiveRow: SampleRow | null; highlight: string[]; narration: string }[] = [
   {
-    label: 'Queued',
-    color: '#fbbf24',
-    icon: '📥',
+    label: 'Queued', color: '#fbbf24', icon: '📥',
+    narration: 'Job was just inserted. No worker has touched it yet.',
     activeRow: {
-      id: 'a1b2c3d4...', status: 'queued', created_at: '10:30:01',
-      compute_request: '<bytes>', metadata_jsonb: '{"trace":...}',
+      id: 'a1b2c3d4…', status: 'queued', created_at: '10:30:01',
+      compute_request: '<bytes>', metadata_jsonb: '{"trace":…}',
       claimed_at: 'NULL', claimed_count: '0', claimed_until: 'NULL',
       claimed_by: 'NULL', expires_at: '2024-04-16', cache_key: 'hash-x7f',
       version: '1.2.0',
@@ -61,12 +98,11 @@ const lifecycleStages: { label: string; color: string; icon: string; activeRow: 
     highlight: ['status', 'claimed_by', 'claimed_count'],
   },
   {
-    label: 'Running',
-    color: '#3b82f6',
-    icon: '🔒',
+    label: 'Running', color: '#3b82f6', icon: '🔒',
+    narration: 'A worker just claimed it. claimed_by, claimed_at, and claimed_until are set.',
     activeRow: {
-      id: 'a1b2c3d4...', status: 'running', created_at: '10:30:01',
-      compute_request: '<bytes>', metadata_jsonb: '{"trace":...}',
+      id: 'a1b2c3d4…', status: 'running', created_at: '10:30:01',
+      compute_request: '<bytes>', metadata_jsonb: '{"trace":…}',
       claimed_at: '10:30:05', claimed_count: '1', claimed_until: '10:35:05',
       claimed_by: 'worker-pod-7x9k', expires_at: '2024-04-16', cache_key: 'hash-x7f',
       version: '1.2.0',
@@ -75,12 +111,11 @@ const lifecycleStages: { label: string; color: string; icon: string; activeRow: 
     highlight: ['status', 'claimed_at', 'claimed_until', 'claimed_by', 'claimed_count'],
   },
   {
-    label: 'Heartbeat',
-    color: '#8b5cf6',
-    icon: '💓',
+    label: 'Heartbeat', color: '#8b5cf6', icon: '💓',
+    narration: 'Worker sent a heartbeat. Only claimed_until moves forward — everything else is unchanged.',
     activeRow: {
-      id: 'a1b2c3d4...', status: 'running', created_at: '10:30:01',
-      compute_request: '<bytes>', metadata_jsonb: '{"trace":...}',
+      id: 'a1b2c3d4…', status: 'running', created_at: '10:30:01',
+      compute_request: '<bytes>', metadata_jsonb: '{"trace":…}',
       claimed_at: '10:30:05', claimed_count: '1', claimed_until: '10:37:35',
       claimed_by: 'worker-pod-7x9k', expires_at: '2024-04-16', cache_key: 'hash-x7f',
       version: '1.2.0',
@@ -89,26 +124,24 @@ const lifecycleStages: { label: string; color: string; icon: string; activeRow: 
     highlight: ['claimed_until'],
   },
   {
-    label: 'Done',
-    color: '#22c55e',
-    icon: '✅',
+    label: 'Done', color: '#22c55e', icon: '✅',
+    narration: 'Worker finished successfully. The row moved from active to inactive — output_data holds the result.',
     activeRow: null,
     inactiveRow: {
-      id: 'a1b2c3d4...', status: 'done', created_at: '10:30:01',
-      compute_request: '<bytes>', metadata_jsonb: '{"trace":...}',
+      id: 'a1b2c3d4…', status: 'done', created_at: '10:30:01',
+      compute_request: '<bytes>', metadata_jsonb: '{"trace":…}',
       output_data: '<Result>', finished_at: '10:32:18',
       deleted_at: 'NULL', cache_key: 'hash-x7f', version: '1.2.0',
     },
     highlight: ['status', 'output_data', 'finished_at'],
   },
   {
-    label: 'Failed',
-    color: '#ef4444',
-    icon: '❌',
+    label: 'Failed', color: '#ef4444', icon: '❌',
+    narration: 'Worker reported an error. output_data holds the serialized error status.',
     activeRow: null,
     inactiveRow: {
-      id: 'a1b2c3d4...', status: 'failed', created_at: '10:30:01',
-      compute_request: '<bytes>', metadata_jsonb: '{"trace":...}',
+      id: 'a1b2c3d4…', status: 'failed', created_at: '10:30:01',
+      compute_request: '<bytes>', metadata_jsonb: '{"trace":…}',
       output_data: '<ErrorStatus>', finished_at: '10:31:45',
       deleted_at: 'NULL', cache_key: 'hash-x7f', version: '1.2.0',
     },
@@ -118,122 +151,227 @@ const lifecycleStages: { label: string; color: string; icon: string; activeRow: 
 
 // ─── Component ───────────────────────────────────────────────────────
 
-export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive }) => {
+export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) => {
   const [selectedStage, setSelectedStage] = useState(0);
   const [hoveredCol, setHoveredCol] = useState<string | null>(null);
+  const [showTypes, setShowTypes] = useState(false);
+  const [showAux, setShowAux] = useState(false);
+  const [zoomPulse, setZoomPulse] = useState(true);
 
   useEffect(() => {
-    if (!isActive) setSelectedStage(0);
+    if (!isActive) {
+      setSelectedStage(0);
+      setShowTypes(false);
+      setShowAux(false);
+    }
+  }, [isActive]);
+
+  // Zoom cue: pulse the mini-architecture briefly when the slide opens
+  useEffect(() => {
+    if (!isActive) return;
+    setZoomPulse(true);
+    const t = setTimeout(() => setZoomPulse(false), 1600);
+    return () => clearTimeout(t);
   }, [isActive]);
 
   if (!isActive) return null;
 
   const stage = lifecycleStages[selectedStage];
 
+  // Group columns by role, preserving in-role declaration order
+  const groupColumns = (cols: Column[]) => {
+    const map = new Map<ColRole, Column[]>();
+    ROLE_ORDER.forEach(r => map.set(r, []));
+    cols.forEach(c => map.get(c.role)!.push(c));
+    return ROLE_ORDER
+      .map(r => ({ role: r, columns: map.get(r) || [] }))
+      .filter(g => g.columns.length > 0);
+  };
+
   const renderTable = (
     title: string,
+    subtitle: string,
     columns: Column[],
     row: SampleRow | null,
-    color: string,
+    titleColor: string,
     highlightFields: string[],
-  ) => (
-    <div style={{
-      flex: 1,
-      background: '#1e293b',
-      borderRadius: 10,
-      border: `1px solid ${color}30`,
-      overflow: 'hidden',
-      display: 'flex',
-      flexDirection: 'column',
-    }}>
+  ) => {
+    const grouped = groupColumns(columns);
+    return (
       <div style={{
-        padding: '8px 14px',
-        background: `${color}08`,
-        borderBottom: `1px solid ${color}20`,
+        flex: 1,
+        background: '#1e293b',
+        borderRadius: 10,
+        border: `1px solid ${titleColor}30`,
+        overflow: 'hidden',
         display: 'flex',
-        alignItems: 'center',
-        gap: 6,
+        flexDirection: 'column',
+        minHeight: 0,
       }}>
-        <span style={{ fontSize: 14 }}>🐘</span>
-        <span style={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 700, color }}>
-          {title}
-        </span>
-        <span style={{ fontFamily: 'monospace', fontSize: 11, color: '#475569', marginLeft: 'auto' }}>
-          {row ? '1 row' : '0 rows'}
-        </span>
+        <div style={{
+          padding: '10px 14px',
+          background: `${titleColor}08`,
+          borderBottom: `1px solid ${titleColor}20`,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          flexShrink: 0,
+        }}>
+          <span style={{ fontSize: 14 }}>🐘</span>
+          <div>
+            <div style={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 700, color: titleColor }}>
+              {title}
+            </div>
+            <div style={{ fontSize: 10, color: '#64748b', marginTop: 1 }}>{subtitle}</div>
+          </div>
+          <span style={{ fontFamily: 'monospace', fontSize: 11, color: '#475569', marginLeft: 'auto' }}>
+            {row ? '1 row' : '0 rows'}
+          </span>
+        </div>
+        <div style={{ flex: 1, overflow: 'auto', padding: '4px 0' }}>
+          {grouped.map(g => {
+            const meta = ROLE_META[g.role];
+            return (
+              <div key={g.role}>
+                {/* Role section header */}
+                <div style={{
+                  padding: '4px 14px 2px',
+                  fontSize: 9,
+                  color: meta.color,
+                  fontWeight: 700,
+                  fontFamily: 'monospace',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.08em',
+                  borderTop: `1px solid ${meta.color}15`,
+                  background: `${meta.color}05`,
+                }}>
+                  {meta.label}
+                </div>
+                {g.columns.map(col => {
+                  const isHighlighted = highlightFields.includes(col.name);
+                  const value = row ? row[col.name] : null;
+                  const changed = isHighlighted && row;
+                  return (
+                    <motion.div
+                      key={col.name}
+                      onMouseEnter={() => setHoveredCol(col.name)}
+                      onMouseLeave={() => setHoveredCol(null)}
+                      animate={{
+                        backgroundColor: changed ? `${stage.color}10` : hoveredCol === col.name ? '#ffffff06' : 'transparent',
+                      }}
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: showTypes ? '140px 110px 1fr' : '170px 1fr',
+                        gap: 8,
+                        padding: '5px 14px',
+                        cursor: 'pointer',
+                        transition: 'background 0.2s',
+                        borderLeft: changed ? `3px solid ${stage.color}` : '3px solid transparent',
+                        alignItems: 'baseline',
+                      }}
+                    >
+                      <span style={{
+                        fontFamily: 'monospace',
+                        fontSize: 12,
+                        color: col.highlight ? titleColor : '#cbd5e1',
+                        fontWeight: col.highlight ? 700 : 500,
+                      }}>
+                        {col.name}
+                      </span>
+                      {showTypes && (
+                        <span style={{ fontFamily: 'monospace', fontSize: 10, color: '#475569' }}>
+                          {col.type}
+                        </span>
+                      )}
+                      {row ? (
+                        <motion.span
+                          key={`${col.name}-${value}`}
+                          initial={changed ? { color: stage.color } : {}}
+                          animate={{ color: changed ? stage.color : '#94a3b8' }}
+                          transition={{ duration: 0.8 }}
+                          style={{ fontFamily: 'monospace', fontSize: 11, fontWeight: changed ? 700 : 500 }}
+                        >
+                          {value}
+                        </motion.span>
+                      ) : (
+                        <span style={{ fontSize: 11, color: '#64748b', fontStyle: 'italic' }}>
+                          {col.description}
+                        </span>
+                      )}
+                    </motion.div>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
       </div>
-      <div style={{ flex: 1, overflow: 'auto', padding: '4px 0' }}>
-        {columns.map((col, i) => {
-          const isHighlighted = highlightFields.includes(col.name);
-          const value = row ? row[col.name] : null;
-          const changed = isHighlighted && row;
-
-          return (
-            <motion.div
-              key={col.name}
-              onMouseEnter={() => setHoveredCol(col.name)}
-              onMouseLeave={() => setHoveredCol(null)}
-              animate={{
-                backgroundColor: changed ? `${stage.color}10` : hoveredCol === col.name ? '#ffffff06' : 'transparent',
-              }}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '120px 100px 1fr',
-                padding: '4px 14px',
-                cursor: 'pointer',
-                transition: 'background 0.2s',
-                borderLeft: changed ? `3px solid ${stage.color}` : '3px solid transparent',
-              }}
-            >
-              <span style={{
-                fontFamily: 'monospace',
-                fontSize: 11,
-                color: col.highlight ? color : '#cbd5e1',
-                fontWeight: col.highlight ? 600 : 400,
-              }}>
-                {col.name}
-              </span>
-              <span style={{ fontFamily: 'monospace', fontSize: 10, color: '#475569' }}>
-                {col.type}
-              </span>
-              {row ? (
-                <motion.span
-                  key={`${col.name}-${value}`}
-                  initial={changed ? { color: stage.color } : {}}
-                  animate={{ color: changed ? stage.color : '#64748b' }}
-                  transition={{ duration: 1 }}
-                  style={{ fontFamily: 'monospace', fontSize: 11, fontWeight: changed ? 600 : 400 }}
-                >
-                  {value}
-                </motion.span>
-              ) : (
-                <span style={{ fontFamily: 'monospace', fontSize: 10, color: '#334155', fontStyle: 'italic' }}>
-                  {hoveredCol === col.name ? col.description : '—'}
-                </span>
-              )}
-            </motion.div>
-          );
-        })}
-      </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div style={{
       display: 'flex',
       flexDirection: 'column',
       height: '100%',
-      padding: '30px 40px',
-      gap: 14,
+      padding: '24px 32px',
+      gap: 12,
     }}>
       {/* Header */}
-      <motion.h2
-        initial={{ opacity: 0, x: -30 }}
-        animate={{ opacity: 1, x: 0 }}
-        style={{ fontSize: 30, fontWeight: 700, color: '#e2e8f0', margin: 0 }}
-      >
-        Database Schema
-      </motion.h2>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+          <div>
+            <motion.h2
+              initial={{ opacity: 0, x: -30 }}
+              animate={{ opacity: 1, x: 0 }}
+              style={{ fontSize: 24, fontWeight: 700, color: '#e2e8f0', margin: 0 }}
+            >
+              Database Schema
+              <span style={{ fontSize: 12, color: '#06b6d4', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
+                · reference · inside the tables
+              </span>
+            </motion.h2>
+            <div style={{ fontSize: 11, color: '#fbbf24', fontFamily: 'monospace', marginTop: 4 }}>
+              📎 reference appendix — take a picture, no need to memorize
+            </div>
+          </div>
+          <ArchitectureMini
+            highlight={['postgres']}
+            pulse={zoomPulse}
+            onClick={goToSlide ? () => goToSlide('Architecture') : undefined}
+            caption="all the way in"
+            subcaption="columns of the tables"
+          />
+        </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <label style={{
+            display: 'flex', alignItems: 'center', gap: 6, fontSize: 11,
+            color: '#94a3b8', cursor: 'pointer', fontFamily: 'monospace',
+            padding: '5px 10px', border: '1px solid #334155', borderRadius: 6,
+          }}>
+            <input
+              type="checkbox"
+              checked={showTypes}
+              onChange={e => setShowTypes(e.target.checked)}
+              style={{ accentColor: '#fbbf24' }}
+            />
+            Show Postgres types
+          </label>
+          <label style={{
+            display: 'flex', alignItems: 'center', gap: 6, fontSize: 11,
+            color: '#94a3b8', cursor: 'pointer', fontFamily: 'monospace',
+            padding: '5px 10px', border: '1px solid #334155', borderRadius: 6,
+          }}>
+            <input
+              type="checkbox"
+              checked={showAux}
+              onChange={e => setShowAux(e.target.checked)}
+              style={{ accentColor: '#f97316' }}
+            />
+            Show auxiliary tables
+          </label>
+        </div>
+      </div>
 
       {/* Lifecycle stage selector */}
       <div style={{
@@ -246,7 +384,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive }) => {
         border: '1px solid #334155',
       }}>
         <span style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', marginRight: 8 }}>
-          View data at:
+          View row at stage:
         </span>
         {lifecycleStages.map((s, i) => (
           <React.Fragment key={s.label}>
@@ -259,7 +397,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive }) => {
                 borderRadius: 8,
                 border: i === selectedStage ? `2px solid ${s.color}` : '1px solid #334155',
                 background: i === selectedStage ? `${s.color}20` : 'transparent',
-                color: i === selectedStage ? s.color : '#64748b',
+                color: i === selectedStage ? s.color : '#94a3b8',
                 cursor: 'pointer',
                 fontSize: 12,
                 fontWeight: 600,
@@ -274,7 +412,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive }) => {
             </motion.button>
             {i < lifecycleStages.length - 1 && (
               <div style={{
-                width: 16,
+                width: 18,
                 height: 1,
                 background: i < selectedStage ? s.color : '#334155',
                 transition: 'background 0.3s',
@@ -282,6 +420,10 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive }) => {
             )}
           </React.Fragment>
         ))}
+        <div style={{ flex: 1 }} />
+        <span style={{ fontSize: 11, color: stage.color, fontFamily: 'monospace', fontStyle: 'italic' }}>
+          {stage.narration}
+        </span>
       </div>
 
       {/* Tables */}
@@ -292,44 +434,88 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive }) => {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.25 }}
-          style={{ flex: 1, display: 'flex', gap: 16, minHeight: 0 }}
+          style={{ flex: 1, display: 'flex', gap: 14, minHeight: 0 }}
         >
-          {renderTable('workitems_active', activeColumns, stage.activeRow, '#3b82f6', stage.highlight)}
-          {renderTable('workitems_inactive', inactiveColumns, stage.inactiveRow, '#22c55e', stage.highlight)}
+          {renderTable(
+            'workitems_active',
+            'jobs not yet complete',
+            activeColumns,
+            stage.activeRow,
+            '#3b82f6',
+            stage.highlight,
+          )}
+          {renderTable(
+            'workitems_inactive',
+            'finished jobs (success or failure)',
+            inactiveColumns,
+            stage.inactiveRow,
+            '#22c55e',
+            stage.highlight,
+          )}
         </motion.div>
       </AnimatePresence>
 
-      {/* Bottom info */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        style={{
-          display: 'flex',
-          gap: 16,
-          justifyContent: 'center',
-        }}
-      >
-        {[
-          { label: 'worker_versions', desc: 'Tracks active worker semantic versions', icon: '🏷️' },
-          { label: 'workitem_inputresources', desc: 'Links items to storage for cleanup', icon: '☁️' },
-        ].map((t, i) => (
-          <div key={i} style={{
-            padding: '8px 16px',
-            background: '#1e293b',
-            borderRadius: 8,
-            border: '1px solid #334155',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-          }}>
-            <span style={{ fontSize: 14 }}>{t.icon}</span>
-            <div>
-              <code style={{ fontSize: 12, color: '#f97316' }}>{t.label}</code>
-              <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>{t.desc}</div>
-            </div>
+      {/* Color legend for column roles */}
+      <div style={{
+        display: 'flex',
+        gap: 12,
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: '6px 12px',
+        background: '#0f172a',
+        border: '1px solid #1e293b',
+        borderRadius: 8,
+        flexWrap: 'wrap',
+      }}>
+        <span style={{ fontSize: 10, color: '#64748b', fontFamily: 'monospace', marginRight: 4 }}>
+          Column groups:
+        </span>
+        {ROLE_ORDER.map(r => (
+          <div key={r} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <span style={{
+              width: 10, height: 10, borderRadius: 2,
+              background: `${ROLE_META[r].color}30`,
+              border: `1.5px solid ${ROLE_META[r].color}`,
+            }} />
+            <span style={{ fontSize: 10, color: '#cbd5e1', fontFamily: 'monospace' }}>{ROLE_META[r].label}</span>
           </div>
         ))}
-      </motion.div>
+      </div>
+
+      {/* Auxiliary tables (only when toggled on) */}
+      {showAux && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: 'auto' }}
+          exit={{ opacity: 0, height: 0 }}
+          style={{
+            display: 'flex',
+            gap: 12,
+            justifyContent: 'center',
+          }}
+        >
+          {[
+            { label: 'worker_versions', desc: 'Tracks which worker versions are running — for safe rolling deploys', icon: '🏷️' },
+            { label: 'workitem_inputresources', desc: 'Links jobs to uploaded blob storage so cleanup can delete them when done', icon: '☁️' },
+          ].map(t => (
+            <div key={t.label} style={{
+              padding: '8px 14px',
+              background: '#1e293b',
+              borderRadius: 8,
+              border: '1px solid #334155',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+            }}>
+              <span style={{ fontSize: 14 }}>{t.icon}</span>
+              <div>
+                <code style={{ fontSize: 12, color: '#f97316' }}>{t.label}</code>
+                <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>{t.desc}</div>
+              </div>
+            </div>
+          ))}
+        </motion.div>
+      )}
     </div>
   );
 };
