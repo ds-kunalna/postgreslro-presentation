@@ -230,15 +230,27 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
   const [items, setItems] = useState<ItemState[]>(queuedItems());
   const [highlightLines, setHighlightLines] = useState<number[]>([]);
   const [events, setEvents] = useState<RaceEvent[]>([]);
-  const [showSQL, setShowSQL] = useState(false);
+  const [showSQL, setShowSQL] = useState(true);
 
   const currentStepIdxRef = useRef(-1);
-  const logBottomRef = useRef<HTMLDivElement | null>(null);
+  const logScrollRef = useRef<HTMLDivElement | null>(null);
   currentStepIdxRef.current = currentStepIdx;
 
-  // Auto-scroll log on event change
+  // Auto-scroll the log container to its bottom on every new event.
+  // We drive scrollTop directly (instead of scrollIntoView) because the new
+  // event mounts with height: 0 and grows via AnimatePresence, which made the
+  // earlier scrollIntoView land short. Two rAFs let the new row reach its
+  // final height before we measure scrollHeight.
   useEffect(() => {
-    logBottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    const el = logScrollRef.current;
+    if (!el) return;
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+      });
+    });
+    return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); };
   }, [events.length]);
 
   const fireStep = useCallback((i: number) => {
@@ -439,23 +451,23 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                 transition={isActive ? { repeat: Infinity, duration: 1.5 } : { duration: 0.2 }}
                 title={`Jump to “${meta.label}”`}
                 style={{
-                  display: 'flex', alignItems: 'center', gap: 5,
-                  padding: '5px 11px',
+                  display: 'flex', alignItems: 'center', gap: 7,
+                  padding: '8px 16px',
                   borderRadius: 999,
                   background: bg,
-                  border: `1.5px solid ${border}`,
-                  fontSize: 11,
+                  border: `2px solid ${border}`,
+                  fontSize: 14,
                   fontWeight: 700,
                   color: textColor,
                   fontFamily: 'monospace',
                   cursor: 'pointer',
                 }}
               >
-                <span style={{ fontSize: 12 }}>{isDone ? '✓' : meta.icon}</span>
+                <span style={{ fontSize: 16 }}>{isDone ? '✓' : meta.icon}</span>
                 <span>{meta.label}</span>
               </motion.button>
               {i < PHASE_ORDER.length - 1 && (
-                <span style={{ color: '#e2e8f0', fontSize: 13 }}>→</span>
+                <span style={{ color: '#cbd5e1', fontSize: 16 }}>→</span>
               )}
             </React.Fragment>
           );
@@ -475,12 +487,12 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             background: '#f8fafc',
             borderRadius: 10,
             border: '1px solid #e2e8f0',
-            padding: 14,
+            padding: 18,
           }}>
-            <div style={{ fontSize: 11, color: '#475569', fontWeight: 600, textTransform: 'uppercase', marginBottom: 10, letterSpacing: '0.05em' }}>
+            <div style={{ fontSize: 13, color: '#334155', fontWeight: 700, textTransform: 'uppercase', marginBottom: 12, letterSpacing: '0.05em' }}>
               work items queue (in Postgres)
             </div>
-            <div style={{ display: 'flex', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 12 }}>
               {items.map(item => {
                 const ringColor = item.status === 'locked' ? (item.claimColor || '#fbbf24')
                   : item.status === 'claimed' ? (item.claimColor || '#22c55e')
@@ -495,26 +507,26 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                     animate={{ borderColor: ringColor, background: bg }}
                     style={{
                       flex: 1,
-                      padding: 14,
+                      padding: '18px 14px',
                       borderRadius: 8,
                       border: '2px solid',
                       textAlign: 'center',
                     }}
                   >
-                    <div style={{ fontFamily: 'monospace', fontSize: 14, fontWeight: 700, color: '#334155' }}>
+                    <div style={{ fontFamily: 'monospace', fontSize: 18, fontWeight: 700, color: '#0f172a' }}>
                       {item.id}
                     </div>
                     <div style={{
-                      fontSize: 12,
-                      fontWeight: 700,
+                      fontSize: 15,
+                      fontWeight: 800,
                       fontFamily: 'monospace',
-                      marginTop: 5,
+                      marginTop: 6,
                       color: item.status === 'queued' ? '#475569' : ringColor,
                     }}>
                       {item.status === 'locked' && '🔒 '}{item.status === 'claimed' && '✓ '}{item.status.toUpperCase()}
                     </div>
                     {item.claimedBy && (
-                      <div style={{ fontSize: 11, color: ringColor, marginTop: 3, fontFamily: 'monospace', fontWeight: 600 }}>
+                      <div style={{ fontSize: 14, color: ringColor, marginTop: 4, fontFamily: 'monospace', fontWeight: 700 }}>
                         {item.claimedBy}
                       </div>
                     )}
@@ -529,12 +541,12 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             background: '#f8fafc',
             borderRadius: 10,
             border: '1px solid #e2e8f0',
-            padding: 14,
+            padding: 18,
           }}>
-            <div style={{ fontSize: 11, color: '#475569', fontWeight: 600, textTransform: 'uppercase', marginBottom: 10, letterSpacing: '0.05em' }}>
+            <div style={{ fontSize: 13, color: '#334155', fontWeight: 700, textTransform: 'uppercase', marginBottom: 12, letterSpacing: '0.05em' }}>
               three workers racing
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {WORKERS.map((w, i) => {
                 const wState = workers[i];
                 const dotColor = wState.state === 'claimed' || wState.state === 'locked' ? w.color
@@ -554,8 +566,8 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 10,
-                      padding: '10px 14px',
+                      gap: 12,
+                      padding: '14px 18px',
                       background: '#ffffff',
                       borderRadius: 8,
                       border: '1.5px solid',
@@ -567,29 +579,29 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                         : { scale: 1, opacity: 1 }}
                       transition={pulsing ? { repeat: Infinity, duration: 0.9 } : { duration: 0.2 }}
                       style={{
-                        width: 10, height: 10, borderRadius: '50%',
+                        width: 12, height: 12, borderRadius: '50%',
                         background: dotColor, flexShrink: 0,
                       }}
                     />
                     <span style={{
-                      fontSize: 13,
+                      fontSize: 16,
                       fontFamily: 'monospace',
-                      fontWeight: 700,
+                      fontWeight: 800,
                       color: w.color,
-                      minWidth: 80,
+                      minWidth: 96,
                     }}>
                       {w.name}
                     </span>
-                    <span style={{ fontSize: 12, color: '#475569', fontFamily: 'monospace', flex: 1 }}>
+                    <span style={{ fontSize: 14, color: '#334155', fontFamily: 'monospace', flex: 1 }}>
                       {wState.message}
                     </span>
                     {wState.state === 'claimed' && (
                       <span style={{
-                        fontSize: 11,
-                        fontWeight: 700,
-                        color: '#22c55e',
-                        background: '#22c55e15',
-                        padding: '3px 10px',
+                        fontSize: 13,
+                        fontWeight: 800,
+                        color: '#16a34a',
+                        background: '#22c55e18',
+                        padding: '4px 12px',
                         borderRadius: 4,
                       }}>
                         CLAIMED
@@ -613,16 +625,16 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             minHeight: 0,
           }}>
             <div style={{
-              padding: '6px 12px',
+              padding: '10px 14px',
               borderBottom: '1px solid #e2e8f0',
-              fontSize: 11,
-              fontWeight: 600,
-              color: '#475569',
+              fontSize: 14,
+              fontWeight: 700,
+              color: '#334155',
               fontFamily: 'monospace',
             }}>
-              📋 Race events
+              📋 race events
             </div>
-            <div style={{ flex: 1, overflow: 'auto', padding: '2px 0' }}>
+            <div ref={logScrollRef} style={{ flex: 1, overflow: 'auto', padding: '4px 0' }}>
               <AnimatePresence>
                 {events.map((ev, i) => {
                   const isLatest = i === events.length - 1;
@@ -632,44 +644,43 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                       initial={{ opacity: 0, x: 10, height: 0 }}
                       animate={{ opacity: 1, x: 0, height: 'auto' }}
                       style={{
-                        padding: isLatest ? '10px 12px' : '6px 12px',
+                        padding: isLatest ? '12px 14px' : '7px 14px',
                         borderBottom: '1px solid #f8fafc',
-                        borderLeft: isLatest ? `3px solid ${ev.color}` : '3px solid transparent',
+                        borderLeft: isLatest ? `4px solid ${ev.color}` : '4px solid transparent',
                         background: isLatest ? `${ev.color}0e` : 'transparent',
                       }}
                     >
-                      <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                         <span style={{
                           flexShrink: 0,
-                          width: isLatest ? 24 : 20,
-                          height: isLatest ? 24 : 20,
+                          width: isLatest ? 28 : 22,
+                          height: isLatest ? 28 : 22,
                           borderRadius: '50%',
                           background: `${ev.color}22`,
                           border: `1.5px solid ${ev.color}`,
                           color: ev.color,
-                          fontSize: isLatest ? 11 : 10,
-                          fontWeight: 700,
+                          fontSize: isLatest ? 13 : 11,
+                          fontWeight: 800,
                           fontFamily: 'monospace',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           lineHeight: 1,
                         }}>{ev.step}</span>
-                        <span style={{ fontSize: isLatest ? 14 : 12, flexShrink: 0 }}>{ev.icon}</span>
+                        <span style={{ fontSize: isLatest ? 18 : 14, flexShrink: 0 }}>{ev.icon}</span>
                         <div style={{
-                          fontSize: isLatest ? 12 : 11,
+                          fontSize: isLatest ? 16 : 13,
                           color: ev.color,
                           lineHeight: 1.4,
-                          fontWeight: isLatest ? 600 : 400,
+                          fontWeight: isLatest ? 700 : 500,
                         }}>{ev.label}</div>
                       </div>
                     </motion.div>
                   );
                 })}
               </AnimatePresence>
-              <div ref={logBottomRef} />
               {events.length === 0 && (
-                <div style={{ padding: 20, textAlign: 'center', color: '#e2e8f0', fontSize: 11, fontStyle: 'italic' }}>
+                <div style={{ padding: 22, textAlign: 'center', color: '#94a3b8', fontSize: 13, fontStyle: 'italic' }}>
                   Press <kbd style={kbdStyle}>Space</kbd> or click <strong>▶ run race</strong> — walk the race one step at a time.
                 </div>
               )}
@@ -677,9 +688,9 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
           </div>
         </div>
 
-        {/* Right column: SQL panel (collapsible) */}
+        {/* Right column: SQL panel (open by default, maximized) */}
         <div style={{
-          width: showSQL ? 360 : 44,
+          width: showSQL ? 540 : 48,
           background: '#ffffff',
           border: '1px solid #e2e8f0',
           borderRadius: 10,
@@ -692,13 +703,13 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
           <button
             onClick={() => setShowSQL(s => !s)}
             style={{
-              padding: '8px 10px',
+              padding: '12px 14px',
               border: 'none',
               borderBottom: showSQL ? '1px solid #e2e8f0' : 'none',
               background: '#f8fafc',
-              color: '#334155',
+              color: '#0f172a',
               cursor: 'pointer',
-              fontSize: 11,
+              fontSize: 14,
               fontWeight: 700,
               fontFamily: 'monospace',
               textAlign: showSQL ? 'left' : 'center',
@@ -713,24 +724,24 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             {showSQL ? (
               <>
                 <span>📜 behind the scenes — the SQL</span>
-                <span>✕</span>
+                <span style={{ fontSize: 16, opacity: 0.6 }}>✕</span>
               </>
             ) : (
               <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>show SQL ▸</span>
             )}
           </button>
           {showSQL && (
-            <div style={{ flex: 1, overflow: 'auto', padding: 8 }}>
+            <div style={{ flex: 1, overflow: 'auto', padding: 12 }}>
               <CodeBlock
                 code={claimSQL}
                 language="sql"
                 title="repository.go — ClaimWorkItem"
                 highlightLines={highlightLines}
-                fontSize={10}
+                fontSize={14}
               />
-              <div style={{ marginTop: 10, padding: '8px 10px', background: '#f8fafc', borderRadius: 6, fontSize: 10, color: '#475569', lineHeight: 1.5 }}>
-                <strong style={{ color: '#fbbf24' }}>FOR UPDATE</strong> = "lock this row while I think about it".<br />
-                <strong style={{ color: '#fbbf24' }}>SKIP LOCKED</strong> = "if another transaction has it locked, skip it — give me the next one."
+              <div style={{ marginTop: 12, padding: '12px 14px', background: '#f8fafc', borderRadius: 8, fontSize: 13, color: '#334155', lineHeight: 1.55 }}>
+                <strong style={{ color: '#d97706' }}>FOR UPDATE</strong> = "lock this row while I think about it".<br />
+                <strong style={{ color: '#d97706' }}>SKIP LOCKED</strong> = "if another transaction has it locked, skip it — give me the next one."
               </div>
             </div>
           )}

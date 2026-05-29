@@ -299,6 +299,60 @@ const SCENARIOS: Record<string, Scenario> = {
   },
 };
 
+// ─── Layer popup data (click Handler / Service / Repository boxes to open) ─
+
+type LayerKey = 'handler' | 'service' | 'repository';
+
+const LAYER_INFO: Record<LayerKey, {
+  icon: string;
+  name: string;
+  file: string;
+  color: string;
+  tagline: string;
+  bullets: string[];
+}> = {
+  handler: {
+    icon: '🔌',
+    name: 'Handler',
+    file: 'lro/handler.go',
+    color: '#3b82f6',
+    tagline: 'the gRPC entry point — receives RPC calls from your clients',
+    bullets: [
+      'Implements the standard google.longrunning.Operations gRPC interface',
+      'Receives Compute(), GetOperation(), CancelOperation() from your clients',
+      'Validates auth, delegates to the Service, returns the Operation handle',
+      'You register it on your gRPC server with one line of setup code',
+    ],
+  },
+  service: {
+    icon: '⚙️',
+    name: 'Service',
+    file: 'lro/service.go',
+    color: '#8b5cf6',
+    tagline: 'orchestrates the LRO lifecycle — where your business logic plugs in',
+    bullets: [
+      'Converts an incoming Compute() request into a work item',
+      'Handles cache-key deduplication — same request, same Operation handle',
+      'Talks to the Repository for persistence and worker version routing',
+      'You provide two callbacks: a request validator and a result unmarshaller',
+      'This is the ONLY place you write code specific to your operation',
+    ],
+  },
+  repository: {
+    icon: '📦',
+    name: 'Repository',
+    file: 'lro/repository.go',
+    color: '#f97316',
+    tagline: 'owns all the SQL — you call methods, never write a query',
+    bullets: [
+      'Provides a Go API over workitems_active / workitems_inactive tables',
+      'Lifecycle methods: EnqueueWorkItem, ClaimWorkItem, RefreshClaim, ReleaseWorkItem, CancelOperation',
+      'This is where FOR UPDATE SKIP LOCKED lives — see the Claim Mechanism slide',
+      'Migrations ship with the package (lro/dbmigrations/); you run them as part of your deploy',
+    ],
+  },
+};
+
 // ─── Keyboard hint style ────────────────────────────────────────────
 
 const kbdStyle: React.CSSProperties = {
@@ -490,6 +544,12 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
   const [events, setEvents] = useState<FlowEvent[]>([]);
   const [glowing, setGlowing] = useState<string[]>([]);
   // -1 = nothing fired yet; otherwise index of last fired step
+  // Click Handler / Service / Repository box → open a small info popup.
+  // The clicked box stays glowing while its popup is open.
+  const [popupLayer, setPopupLayer] = useState<LayerKey | null>(null);
+  const popupLayerRef = useRef<LayerKey | null>(null);
+  popupLayerRef.current = popupLayer;
+
   const [currentStepIdx, setCurrentStepIdx] = useState(-1);
   // null = main flow active. Otherwise we're running a "what if?" scenario.
   const [scenarioName, setScenarioName] = useState<string | null>(null);
@@ -645,11 +705,15 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
         runAll();
         return;
       }
-      // Esc / 0 resets to idle
+      // Esc / 0 — close popup if open, otherwise reset to idle
       if (key === 'Escape' || key === '0') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        reset();
+        if (popupLayerRef.current) {
+          setPopupLayer(null);
+        } else {
+          reset();
+        }
         return;
       }
     };
@@ -667,6 +731,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
       currentStepIdxRef.current = -1;
       activeStepsRef.current = flowSteps;
       setScenarioName(null);
+      setPopupLayer(null);
       particleId = 0;
       eventId = 0;
     }
@@ -674,7 +739,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
 
   if (!isActive) return null;
 
-  const isGlowing = (name: string) => glowing.includes(name);
+  const isGlowing = (name: string) => glowing.includes(name) || popupLayer === name;
   const inScenario = scenarioName !== null;
   const activeSteps = activeStepsRef.current;
   const isAtEnd = currentStepIdx >= activeSteps.length - 1;
@@ -739,11 +804,9 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
               · the big picture
             </span>
           </motion.h2>
-          {goToSlide && (
-            <div style={{ fontSize: 11, color: '#475569', marginTop: 3, fontFamily: 'monospace' }}>
-              💡 Click <span style={{ color: '#f43f5e' }}>Worker</span> or <span style={{ color: '#06b6d4' }}>Postgres</span> to zoom into that part.
-            </div>
-          )}
+          <div style={{ fontSize: 11, color: '#475569', marginTop: 3, fontFamily: 'monospace' }}>
+            💡 Click any box: <span style={{ color: '#3b82f6' }}>Handler</span> / <span style={{ color: '#8b5cf6' }}>Service</span> / <span style={{ color: '#f97316' }}>Repository</span> for details · <span style={{ color: '#f43f5e' }}>Worker</span> & <span style={{ color: '#06b6d4' }}>Postgres</span> to zoom into that slide.
+          </div>
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -809,9 +872,22 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
         </span>
       </div>
 
+      {/* Wrapper around everything below the phase chips. Its `position: relative`
+          gives the popup-blur backdrop a containing block, so the blur covers
+          the diagram row + event log + phase explainer + what-if buttons — but
+          NOT the header or phase chips above. */}
+      <div style={{
+        position: 'relative',
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+        minHeight: 0,
+      }}>
+
       <div style={{ flex: 1, display: 'flex', gap: 16, minHeight: 0 }}>
         {/* SVG Diagram */}
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 0 }}>
+        <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 0, position: 'relative' }}>
           <svg
             width="100%"
             height="100%"
@@ -835,11 +911,17 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             <Box label="Client" sublabel="Your gRPC service" color="#22c55e"
               x={20} y={160} w={140} h={80} delay={0.1} icon="📱" glowing={isGlowing('client')} />
             <Box label="Handler" sublabel="gRPC API layer" color="#3b82f6"
-              x={230} y={25} w={160} h={75} delay={0.15} icon="🔌" glowing={isGlowing('handler')} muted />
+              x={230} y={25} w={160} h={75} delay={0.15} icon="🔌" glowing={isGlowing('handler')} muted
+              onClick={() => setPopupLayer('handler')}
+              hint="Click to learn what the Handler does" />
             <Box label="Service" sublabel="Business logic" color="#8b5cf6"
-              x={230} y={155} w={160} h={75} delay={0.2} icon="⚙️" glowing={isGlowing('service')} muted />
+              x={230} y={155} w={160} h={75} delay={0.2} icon="⚙️" glowing={isGlowing('service')} muted
+              onClick={() => setPopupLayer('service')}
+              hint="Click to learn what the Service does" />
             <Box label="Repository" sublabel="SQL queries" color="#f97316"
-              x={230} y={280} w={160} h={75} delay={0.25} icon="📦" glowing={isGlowing('repository')} muted />
+              x={230} y={280} w={160} h={75} delay={0.25} icon="📦" glowing={isGlowing('repository')} muted
+              onClick={() => setPopupLayer('repository')}
+              hint="Click to learn what the Repository does" />
             <Box label="PostgreSQL" sublabel="workitems_active / _inactive" color="#06b6d4"
               x={500} y={250} w={180} h={100} delay={0.3} icon="🐘" glowing={isGlowing('postgres')}
               onClick={goToSlide ? () => goToSlide('Database Schema') : undefined}
@@ -889,6 +971,100 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
               </motion.g>
             )}
           </svg>
+
+          {/* Layer info popup (Handler / Service / Repository) */}
+          <AnimatePresence>
+            {popupLayer && (() => {
+              const info = LAYER_INFO[popupLayer];
+              return (
+                <>
+                  {/* The blur backdrop lives outside this column, at the
+                      lower-section wrapper level (further down in the JSX),
+                      so it can cover the event log + explainer + what-if too.
+                      Only the popup card itself is rendered here. */}
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.92, y: 8 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.92, y: 8 }}
+                    transition={{ duration: 0.18 }}
+                    style={{
+                      position: 'absolute',
+                      top: 14,
+                      right: 14,
+                      width: 420,
+                      maxHeight: 'calc(100% - 28px)',
+                      overflow: 'auto',
+                      background: '#ffffff',
+                      border: `2px solid ${info.color}`,
+                      borderRadius: 12,
+                      boxShadow: `0 16px 48px ${info.color}30, 0 6px 18px rgba(15, 23, 42, 0.12)`,
+                      zIndex: 1000,
+                    }}
+                  >
+                    {/* Header */}
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: 12,
+                      padding: '14px 18px',
+                      background: `${info.color}10`,
+                      borderBottom: `1px solid ${info.color}30`,
+                    }}>
+                      <span style={{ fontSize: 30, lineHeight: 1, flexShrink: 0 }}>{info.icon}</span>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 22, fontWeight: 800, color: info.color, fontFamily: 'monospace' }}>
+                            {info.name}
+                          </span>
+                          <span style={{ fontSize: 12, color: '#475569', fontFamily: 'monospace' }}>
+                            {info.file}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 13, color: '#334155', fontStyle: 'italic', marginTop: 3 }}>
+                          {info.tagline}
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => setPopupLayer(null)}
+                        title="Close (Esc)"
+                        style={{
+                          flexShrink: 0,
+                          width: 28, height: 28, borderRadius: 6,
+                          border: '1px solid #e2e8f0',
+                          background: '#ffffff',
+                          color: '#475569',
+                          cursor: 'pointer',
+                          fontSize: 16, lineHeight: 1, padding: 0,
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}
+                      >×</button>
+                    </div>
+                    {/* Bullets */}
+                    <ul style={{
+                      margin: 0,
+                      padding: '14px 18px 8px 36px',
+                      fontSize: 14,
+                      color: '#0f172a',
+                      lineHeight: 1.6,
+                    }}>
+                      {info.bullets.map((b, i) => (
+                        <li key={i} style={{ marginBottom: 6 }}>{b}</li>
+                      ))}
+                    </ul>
+                    <div style={{
+                      padding: '8px 18px 12px',
+                      fontSize: 11,
+                      color: '#94a3b8',
+                      textAlign: 'right',
+                      fontFamily: 'monospace',
+                    }}>
+                      press <kbd style={kbdStyle}>Esc</kbd> or click outside to close
+                    </div>
+                  </motion.div>
+                </>
+              );
+            })()}
+          </AnimatePresence>
         </div>
 
         {/* Event log */}
@@ -1107,6 +1283,33 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
           );
         })}
       </div>
+
+      {/* Blur backdrop for the layer popup — covers the diagram row, event log,
+          phase explainer, and what-if buttons (everything inside this wrapper).
+          The popup card itself lives inside the diagram column with a higher
+          z-index, so it floats sharp above this blurred area. */}
+      <AnimatePresence>
+        {popupLayer && (
+          <motion.div
+            onClick={() => setPopupLayer(null)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              zIndex: 999,
+              cursor: 'default',
+              background: 'rgba(255, 255, 255, 0.4)',
+              backdropFilter: 'blur(5px)',
+              WebkitBackdropFilter: 'blur(5px)',
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      </div>{/* /lower-section wrapper */}
 
     </div>
   );
