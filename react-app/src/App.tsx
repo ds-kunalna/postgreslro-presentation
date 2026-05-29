@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import './App.css';
 
 import { ArchitectureSlide } from './slides/ArchitectureSlide';
-import { ServiceStackSlide } from './slides/ServiceStackSlide';
 import { ClaimMechanismSlide } from './slides/ClaimMechanismSlide';
 import { StateMachineSlide } from './slides/StateMachineSlide';
 import { DatabaseSchemaSlide } from './slides/DatabaseSchemaSlide';
@@ -21,8 +20,6 @@ interface SlideMeta {
 const slides: SlideMeta[] = [
   { title: 'Architecture',     component: ArchitectureSlide,    group: 'big',
     subtitle: 'the big picture' },
-  { title: 'Service Stack',    component: ServiceStackSlide,    group: 'zoom-in',
-    subtitle: 'zoom in · Handler / Service / Repository' },
   { title: 'Claim Mechanism',  component: ClaimMechanismSlide,  group: 'zoom-in',
     subtitle: 'zoom in · Worker ↔ Postgres' },
   { title: 'State Machine',    component: StateMachineSlide,    group: 'zoom-in',
