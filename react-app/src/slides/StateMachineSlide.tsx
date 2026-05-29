@@ -125,6 +125,22 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
     }
   };
 
+  // Auto-scroll the transition-history container to the bottom on every new entry.
+  // Two rAFs let the AnimatePresence height-grow animation reach its final size
+  // before we measure scrollHeight (same pattern as ClaimMechanism's race log).
+  const historyScrollRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = historyScrollRef.current;
+    if (!el) return;
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+      });
+    });
+    return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); };
+  }, [history.length]);
+
   const handleAction = useCallback((action: { label: string; target: string; icon: string; color: string }) => {
     if (animatingTransition) return;
     historyId++;
@@ -442,7 +458,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
         </div>
 
         {/* Right panel: actions + history */}
-        <div style={{ width: 280, display: 'flex', flexDirection: 'column', gap: 10, flexShrink: 0, minHeight: 0 }}>
+        <div style={{ width: 340, display: 'flex', flexDirection: 'column', gap: 10, flexShrink: 0, minHeight: 0 }}>
           {/* Actions */}
           {actions.length > 0 ? (
             <div style={{
@@ -518,44 +534,67 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             minHeight: 0,
           }}>
             <div style={{
-              padding: '8px 12px',
+              padding: '10px 14px',
               borderBottom: '1px solid #e2e8f0',
-              fontSize: 11,
-              color: '#475569',
-              fontWeight: 600,
+              fontSize: 14,
+              color: '#334155',
+              fontWeight: 700,
               fontFamily: 'monospace',
             }}>
-              📋 Transition history
+              📋 transition history
             </div>
-            <div style={{ flex: 1, overflow: 'auto', padding: '4px 0' }}>
+            <div ref={historyScrollRef} style={{ flex: 1, overflow: 'auto', padding: '4px 0' }}>
               <AnimatePresence>
-                {history.map(h => (
-                  <motion.div
-                    key={h.id}
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    style={{
-                      padding: '6px 12px',
-                      borderBottom: '1px solid #f8fafc',
-                      fontSize: 11,
-                    }}
-                  >
-                    <span style={{ fontSize: 13 }}>{h.icon}</span>
-                    <span style={{ color: stateMap[h.from]?.color || '#475569', fontWeight: 700, fontFamily: 'monospace', marginLeft: 6 }}>
-                      {h.from}
-                    </span>
-                    <span style={{ color: '#475569', margin: '0 6px' }}>→</span>
-                    <span style={{ color: stateMap[h.to]?.color || '#475569', fontWeight: 700, fontFamily: 'monospace' }}>
-                      {h.to}
-                    </span>
-                    <div style={{ fontSize: 10, color: '#475569', marginLeft: 26, marginTop: 1 }}>
-                      {h.action}
-                    </div>
-                  </motion.div>
-                ))}
+                {history.map((h, i) => {
+                  const isLatest = i === history.length - 1;
+                  const toColor = stateMap[h.to]?.color || '#475569';
+                  return (
+                    <motion.div
+                      key={h.id}
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      style={{
+                        padding: isLatest ? '12px 14px' : '7px 14px',
+                        borderBottom: '1px solid #f8fafc',
+                        borderLeft: isLatest ? `4px solid ${toColor}` : '4px solid transparent',
+                        background: isLatest ? `${toColor}0e` : 'transparent',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ fontSize: isLatest ? 18 : 15 }}>{h.icon}</span>
+                        <span style={{
+                          color: stateMap[h.from]?.color || '#475569',
+                          fontWeight: 800,
+                          fontFamily: 'monospace',
+                          fontSize: isLatest ? 15 : 13,
+                        }}>
+                          {h.from}
+                        </span>
+                        <span style={{ color: '#475569', fontSize: isLatest ? 15 : 13 }}>→</span>
+                        <span style={{
+                          color: toColor,
+                          fontWeight: 800,
+                          fontFamily: 'monospace',
+                          fontSize: isLatest ? 15 : 13,
+                        }}>
+                          {h.to}
+                        </span>
+                      </div>
+                      <div style={{
+                        fontSize: isLatest ? 13 : 12,
+                        color: isLatest ? '#334155' : '#475569',
+                        marginLeft: isLatest ? 30 : 27,
+                        marginTop: 2,
+                        fontWeight: isLatest ? 600 : 500,
+                      }}>
+                        {h.action}
+                      </div>
+                    </motion.div>
+                  );
+                })}
               </AnimatePresence>
               {history.length === 0 && (
-                <div style={{ padding: 16, textAlign: 'center', color: '#e2e8f0', fontSize: 11, fontStyle: 'italic' }}>
+                <div style={{ padding: 20, textAlign: 'center', color: '#94a3b8', fontSize: 13, fontStyle: 'italic' }}>
                   click an action — or press <kbd style={kbdStyle}>H</kbd> for the happy path.
                 </div>
               )}
