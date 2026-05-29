@@ -125,7 +125,7 @@ export const ArchitectureMini: React.FC<Props> = ({ highlight, pulse, onClick, c
                 fontSize="9"
                 fontFamily="monospace"
                 fontWeight="700"
-                fill={on ? b.color : '#64748b'}
+                fill={on ? b.color : '#475569'}
                 opacity={on ? 1 : 0.7}
               >
                 {b.label}
@@ -147,7 +147,7 @@ export const ArchitectureMini: React.FC<Props> = ({ highlight, pulse, onClick, c
             </div>
           )}
           {subcaption && (
-            <div style={{ fontSize: 10, color: '#64748b', marginTop: 1 }}>
+            <div style={{ fontSize: 10, color: '#475569', marginTop: 1 }}>
               {subcaption}
             </div>
           )}

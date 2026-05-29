@@ -12,6 +12,9 @@ body {
   color: #0f172a;
   overflow: hidden;
   height: 100vh;
+  /* Default to medium weight (500) instead of regular (400) so all body text
+     reads cleanly from across the room. Headings still set their own weight. */
+  font-weight: 500;
 }
 
 code {

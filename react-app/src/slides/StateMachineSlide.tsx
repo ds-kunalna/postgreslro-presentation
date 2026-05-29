@@ -241,7 +241,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
       style={{
         padding: '7px 14px',
         borderRadius: 8,
-        border: `2px solid ${opts.disabled ? '#e2e8f0' : (opts.color || '#64748b')}`,
+        border: `2px solid ${opts.disabled ? '#e2e8f0' : (opts.color || '#475569')}`,
         background: opts.disabled ? '#f8fafc' : opts.primary ? `${opts.color || '#22c55e'}20` : 'transparent',
         color: opts.disabled ? '#475569' : (opts.color || '#334155'),
         cursor: opts.disabled ? 'not-allowed' : 'pointer',
@@ -266,7 +266,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
           <motion.h2
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
-            style={{ fontSize: 24, fontWeight: 700, color: '#0f172a', margin: 0 }}
+            style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}
           >
             The States a Job Lives In
             <span style={{ fontSize: 12, color: '#06b6d4', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
@@ -282,12 +282,12 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
           />
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <span style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace', marginRight: 4 }}>
+          <span style={{ fontSize: 11, color: '#475569', fontFamily: 'monospace', marginRight: 4 }}>
             transitions: {transitionCount}
           </span>
           <label style={{
             display: 'flex', alignItems: 'center', gap: 6, fontSize: 11,
-            color: '#64748b', cursor: 'pointer', fontFamily: 'monospace',
+            color: '#475569', cursor: 'pointer', fontFamily: 'monospace',
             padding: '5px 10px', border: '1px solid #e2e8f0', borderRadius: 6,
           }}>
             <input
@@ -299,7 +299,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             Show technical labels
           </label>
           {ctrlBtn('▶ Walk happy path', walkHappyPath, { color: '#22c55e', primary: true, disabled: happyPathRunning })}
-          {ctrlBtn('↺ Reset', reset, { color: '#64748b' })}
+          {ctrlBtn('↺ Reset', reset, { color: '#475569' })}
         </div>
       </div>
 
@@ -366,7 +366,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                   )}
                   {labelText.split('\n').map((line, li) => (
                     <text key={li} x={labelX} y={labelY + li * 13} textAnchor="middle"
-                      fill={isActive ? '#0f172a' : '#64748b'}
+                      fill={isActive ? '#0f172a' : '#475569'}
                       fontSize="12" fontFamily="monospace"
                       fontWeight={isActive ? 700 : 500}
                       style={{ transition: 'fill 0.3s' }}>
@@ -451,7 +451,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
               border: '1px solid #e2e8f0',
               padding: 12,
             }}>
-              <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', marginBottom: 8, letterSpacing: '0.05em' }}>
+              <div style={{ fontSize: 11, color: '#475569', fontWeight: 600, textTransform: 'uppercase', marginBottom: 8, letterSpacing: '0.05em' }}>
                 What can happen next?
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -483,7 +483,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                     <span style={{ fontSize: 16 }}>{action.icon}</span>
                     <div style={{ flex: 1 }}>
                       <div>{action.label}</div>
-                      <div style={{ fontSize: 10, color: '#64748b', fontWeight: 400 }}>
+                      <div style={{ fontSize: 10, color: '#475569', fontWeight: 400 }}>
                         {showTechnical ? action.technical : action.desc}
                       </div>
                     </div>
@@ -499,7 +499,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
               padding: 16,
               textAlign: 'center',
             }}>
-              <div style={{ fontSize: 13, color: '#64748b', marginBottom: 8 }}>
+              <div style={{ fontSize: 13, color: '#475569', marginBottom: 8 }}>
                 Final state reached
               </div>
               {ctrlBtn('↺ Start Over', reset, { color: '#3b82f6', primary: true })}
@@ -521,7 +521,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
               padding: '8px 12px',
               borderBottom: '1px solid #e2e8f0',
               fontSize: 11,
-              color: '#64748b',
+              color: '#475569',
               fontWeight: 600,
               fontFamily: 'monospace',
             }}>
@@ -541,14 +541,14 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                     }}
                   >
                     <span style={{ fontSize: 13 }}>{h.icon}</span>
-                    <span style={{ color: stateMap[h.from]?.color || '#64748b', fontWeight: 700, fontFamily: 'monospace', marginLeft: 6 }}>
+                    <span style={{ color: stateMap[h.from]?.color || '#475569', fontWeight: 700, fontFamily: 'monospace', marginLeft: 6 }}>
                       {h.from}
                     </span>
                     <span style={{ color: '#475569', margin: '0 6px' }}>→</span>
-                    <span style={{ color: stateMap[h.to]?.color || '#64748b', fontWeight: 700, fontFamily: 'monospace' }}>
+                    <span style={{ color: stateMap[h.to]?.color || '#475569', fontWeight: 700, fontFamily: 'monospace' }}>
                       {h.to}
                     </span>
-                    <div style={{ fontSize: 10, color: '#64748b', marginLeft: 26, marginTop: 1 }}>
+                    <div style={{ fontSize: 10, color: '#475569', marginLeft: 26, marginTop: 1 }}>
                       {h.action}
                     </div>
                   </motion.div>
@@ -599,7 +599,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
               marginBottom: 2,
             }}>
               Current state: {currentNode.label}
-              <span style={{ color: '#64748b', fontWeight: 500, marginLeft: 10 }}>
+              <span style={{ color: '#475569', fontWeight: 500, marginLeft: 10 }}>
                 · {currentNode.table}
               </span>
             </div>
@@ -621,7 +621,7 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
         border: '1px solid #f8fafc',
         borderRadius: 8,
       }}>
-        <span style={{ fontSize: 10, color: '#64748b', fontFamily: 'monospace', marginRight: 4 }}>States:</span>
+        <span style={{ fontSize: 10, color: '#475569', fontFamily: 'monospace', marginRight: 4 }}>States:</span>
         {states.map(s => (
           <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
             <span style={{

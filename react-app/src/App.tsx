@@ -173,7 +173,7 @@ function App() {
                         {slide.subtitle && (
                           <span style={{
                             fontSize: 10,
-                            color: '#64748b',
+                            color: '#475569',
                             fontFamily: 'monospace',
                             marginTop: 1,
                           }}>{slide.subtitle}</span>

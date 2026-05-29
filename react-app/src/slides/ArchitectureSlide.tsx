@@ -159,7 +159,7 @@ const flowSteps: FlowStep[] = [
 
   // ── Time passes (the whole point of LRO) ──────────────────────────
   { phase: 'poll', delayBefore: 2000, glow: [], timeGap: true,
-    event: { label: '… seconds, minutes, or hours pass — the client decides when to come back …', color: '#64748b', icon: '⏱' } },
+    event: { label: '… seconds, minutes, or hours pass — the client decides when to come back …', color: '#475569', icon: '⏱' } },
 
   // ── Poll & Respond ────────────────────────────────────────────────
   // Outbound: client's GetOperation walks the stack to Postgres, one hop per step.
@@ -242,7 +242,7 @@ const SCENARIOS: Record<string, Scenario> = {
         event: { label: 'Postgres locks the row for Worker A (FOR UPDATE SKIP LOCKED)', color: '#22c55e', icon: '🔒' },
         particle: { path: claimPath, color: '#22c55e', label: 'A wins', duration: 1800 } },
       { phase: 'claim', delayBefore: 2200, glow: ['worker', 'postgres'],
-        event: { label: 'Worker B sees "row is locked" → skips it, looks for the next one', color: '#64748b', icon: '⏭' } },
+        event: { label: 'Worker B sees "row is locked" → skips it, looks for the next one', color: '#475569', icon: '⏭' } },
       { phase: 'claim', delayBefore: 2200, glow: ['worker'],
         event: { label: 'No double-processing. Ever. ✓', color: '#22c55e', icon: '✅' } },
     ],
@@ -263,7 +263,7 @@ const SCENARIOS: Record<string, Scenario> = {
       { phase: 'submit', delayBefore: 0, glow: ['postgres', 'client'],
         event: { label: 'Compute() returns Operation{name="op-123", done=false} — client moves on', color: '#06b6d4', icon: '🐘' } },
       { phase: 'submit', delayBefore: 0, glow: ['client', 'handler'], activeArrows: ['compute'], timeGap: true,
-        event: { label: '… moments later, the same client retries the same request …', color: '#64748b', icon: '⏱' } },
+        event: { label: '… moments later, the same client retries the same request …', color: '#475569', icon: '⏱' } },
       { phase: 'submit', delayBefore: 0, glow: ['client', 'handler'], activeArrows: ['compute'],
         event: { label: 'Client calls Compute(request) again — same cache_key="abc"', color: '#22c55e', icon: '🔁' },
         particle: { path: clientToHandlerPath, color: '#fbbf24', label: 'Compute() #2', duration: 1200 } },
@@ -291,7 +291,7 @@ const SCENARIOS: Record<string, Scenario> = {
         event: { label: 'Result is durable in Postgres — sitting and waiting', color: '#06b6d4', icon: '🐘' },
         particle: { path: releasePath, color: '#22c55e', label: 'result', duration: 1800 } },
       { phase: 'poll', delayBefore: 2200, glow: [], timeGap: true,
-        event: { label: '… hours later, the client is back from lunch …', color: '#64748b', icon: '⏱' } },
+        event: { label: '… hours later, the client is back from lunch …', color: '#475569', icon: '⏱' } },
       { phase: 'poll', delayBefore: 2200, glow: ['client', 'postgres'], activeArrows: ['compute'],
         event: { label: 'Client polls GetOperation — result is right there, no waiting', color: '#22c55e', icon: '🎉' },
         particle: { path: computePath, color: '#fbbf24', label: 'poll', duration: 2500 } },
@@ -342,8 +342,8 @@ const Box: React.FC<{
   const isQuiet = muted && !glowing;
   const stroke = isQuiet ? '#475569' : color;
   const fillColor = isQuiet ? '#f8fafc80' : `${color}15`;
-  const labelColor = isQuiet ? '#64748b' : color;
-  const subColor = isQuiet ? '#64748b' : `${color}aa`;
+  const labelColor = isQuiet ? '#475569' : color;
+  const subColor = isQuiet ? '#475569' : `${color}aa`;
   const interactive = !!onClick;
   return (
     <motion.g
@@ -418,7 +418,7 @@ const StaticArrow: React.FC<{
         fill={color} />
       {label && (
         <text x={midX} y={midY - 9} textAnchor="middle"
-          fill={active ? color : '#64748b'}
+          fill={active ? color : '#475569'}
           fontSize="12" fontWeight={active ? 700 : 500} fontFamily="monospace">{label}</text>
       )}
     </motion.g>
@@ -720,7 +720,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
       style={{
         padding: '7px 14px',
         borderRadius: 8,
-        border: `2px solid ${opts.disabled ? '#e2e8f0' : (opts.color || '#64748b')}`,
+        border: `2px solid ${opts.disabled ? '#e2e8f0' : (opts.color || '#475569')}`,
         background: opts.disabled ? '#f8fafc' : opts.primary ? `${opts.color || '#22c55e'}20` : 'transparent',
         color: opts.disabled ? '#475569' : (opts.color || '#334155'),
         cursor: opts.disabled ? 'not-allowed' : 'pointer',
@@ -745,22 +745,22 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
           <motion.h2
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
-            style={{ fontSize: 26, fontWeight: 700, color: '#0f172a', margin: 0 }}
+            style={{ fontSize: 26, fontWeight: 800, color: '#0f172a', margin: 0 }}
           >
             Architecture Overview
-            <span style={{ fontSize: 12, color: '#64748b', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
+            <span style={{ fontSize: 12, color: '#475569', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
               · the big picture
             </span>
           </motion.h2>
           {goToSlide && (
-            <div style={{ fontSize: 11, color: '#64748b', marginTop: 3, fontFamily: 'monospace' }}>
+            <div style={{ fontSize: 11, color: '#475569', marginTop: 3, fontFamily: 'monospace' }}>
               💡 Click <span style={{ color: '#f43f5e' }}>Worker</span> or <span style={{ color: '#06b6d4' }}>Postgres</span> to zoom into that part.
             </div>
           )}
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <span style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace', marginRight: 4 }}>
+          <span style={{ fontSize: 11, color: '#475569', fontFamily: 'monospace', marginRight: 4 }}>
             {inScenario ? 'Scenario step ' : 'Step '}
             {Math.max(currentStepIdx + 1, 0)} / {activeSteps.length}
           </span>
@@ -770,7 +770,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
               ? ctrlBtn('↻ Restart', runAll, { color: '#22c55e', primary: true })
               : ctrlBtn('Step →', stepForward, { color: '#22c55e', primary: true })
           }
-          {ctrlBtn('Reset', reset, { color: '#64748b', disabled: isAtStart })}
+          {ctrlBtn('Reset', reset, { color: '#475569', disabled: isAtStart })}
         </div>
       </div>
 
@@ -783,7 +783,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
           const isDone = state === 'done';
           const bg = isActive ? `${meta.color}25` : isDone ? `${meta.color}10` : '#f8fafc';
           const border = isActive ? meta.color : isDone ? `${meta.color}60` : '#e2e8f0';
-          const textColor = isActive ? meta.color : isDone ? `${meta.color}aa` : '#64748b';
+          const textColor = isActive ? meta.color : isDone ? `${meta.color}aa` : '#475569';
           return (
             <React.Fragment key={p}>
               <motion.button
@@ -835,13 +835,13 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}>
               <rect x={200} y={10} width={220} height={370} rx="16"
                 fill="none" stroke="#e2e8f0" strokeWidth="1" strokeDasharray="6 4" />
-              <text x={310} y={395} textAnchor="middle" fill="#64748b" fontSize="12"
+              <text x={310} y={395} textAnchor="middle" fill="#475569" fontSize="12"
                 fontFamily="monospace" fontWeight="600">your gRPC service (boilerplate)</text>
             </motion.g>
             <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}>
               <rect x={720} y={130} width={170} height={130} rx="16"
                 fill="none" stroke="#e2e8f0" strokeWidth="1" strokeDasharray="6 4" />
-              <text x={805} y={275} textAnchor="middle" fill="#64748b" fontSize="12"
+              <text x={805} y={275} textAnchor="middle" fill="#475569" fontSize="12"
                 fontFamily="monospace" fontWeight="600">background workers</text>
             </motion.g>
 
@@ -923,7 +923,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             gap: 6,
           }}>
             <span style={{ fontSize: 12 }}>📋</span>
-            <span style={{ fontSize: 12, fontWeight: 600, color: '#64748b', fontFamily: 'monospace' }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: '#475569', fontFamily: 'monospace' }}>
               Flow Events
             </span>
           </div>
@@ -1023,7 +1023,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                 <div style={{ fontSize: 15, color: '#0f172a', lineHeight: 1.4 }}>
                   {scenario.headline}
                 </div>
-                <div style={{ fontSize: 12, color: '#64748b', lineHeight: 1.45, marginTop: 4 }}>
+                <div style={{ fontSize: 12, color: '#475569', lineHeight: 1.45, marginTop: 4 }}>
                   {scenario.detail}
                 </div>
               </>
@@ -1041,13 +1041,13 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                 <div style={{ fontSize: 15, color: '#0f172a', lineHeight: 1.4 }}>
                   {PHASE_EXPLAINER[currentPhase].headline}
                 </div>
-                <div style={{ fontSize: 12, color: '#64748b', lineHeight: 1.45, marginTop: 4 }}>
+                <div style={{ fontSize: 12, color: '#475569', lineHeight: 1.45, marginTop: 4 }}>
                   {PHASE_EXPLAINER[currentPhase].detail}
                 </div>
               </>
             ) : (
               <>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#64748b', fontFamily: 'monospace', marginBottom: 4 }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#475569', fontFamily: 'monospace', marginBottom: 4 }}>
                   How it works
                 </div>
                 <div style={{ fontSize: 14, color: '#334155', lineHeight: 1.45 }}>
@@ -1055,7 +1055,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                   postgres-lro stores the request in Postgres, lets background workers
                   race to claim it, and gives the client a handle to come back for the result.
                 </div>
-                <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>
+                <div style={{ fontSize: 12, color: '#475569', marginTop: 4 }}>
                   Press <kbd style={kbdStyle}>Space</kbd> or click <strong>▶ Run Flow</strong> — or jump straight to a phase above, or try a "what if?" scenario below.
                 </div>
               </>
@@ -1088,7 +1088,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
         alignItems: 'center',
         padding: '6px 0',
       }}>
-        <span style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace', marginRight: 6 }}>
+        <span style={{ fontSize: 11, color: '#475569', fontFamily: 'monospace', marginRight: 6 }}>
           What if…?
         </span>
         {Object.values(SCENARIOS).map(s => {

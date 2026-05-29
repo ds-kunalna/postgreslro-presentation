@@ -35,7 +35,7 @@
 
 .sidebar-subtitle {
   font-size: 11px;
-  color: #64748b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
@@ -84,7 +84,7 @@
 
 .nav-number.inactive {
   background: #e2e8f0;
-  color: #64748b;
+  color: #475569;
 }
 
 .nav-number.active {
@@ -180,7 +180,7 @@
 .slide-counter {
   font-family: monospace;
   font-size: 13px;
-  color: #64748b;
+  color: #475569;
 }
 
 /* Keyboard hint */
@@ -210,5 +210,5 @@
   border-radius: 4px;
   font-size: 10px;
   font-family: monospace;
-  color: #64748b;
+  color: #475569;
 }

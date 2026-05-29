@@ -81,7 +81,7 @@ RETURNING *;`;
 const PHASE_ORDER: RacePhase[] = ['ask', 'lock-a', 'skip', 'lock-bc', 'commit'];
 
 const PHASE_META: Record<RacePhase, { label: string; color: string; icon: string }> = {
-  ask:      { label: '1. All workers ask',          color: '#64748b', icon: '🔍' },
+  ask:      { label: '1. All workers ask',          color: '#475569', icon: '🔍' },
   'lock-a': { label: '2. Postgres locks for A',     color: '#22c55e', icon: '🔒' },
   skip:     { label: '3. B & C skip locked rows',   color: '#fbbf24', icon: '⏭' },
   'lock-bc':{ label: '4. B & C lock their rows',    color: '#3b82f6', icon: '🔒' },
@@ -134,7 +134,7 @@ const RACE_STEPS: RaceStep[] = [
     ],
     items: queuedItems(),
     sqlLines: [10, 11, 12, 13, 14, 15, 16],
-    event: { label: 'All 3 workers fire SELECT at the same time — none of them coordinate with each other', color: '#64748b', icon: '🔍' },
+    event: { label: 'All 3 workers fire SELECT at the same time — none of them coordinate with each other', color: '#475569', icon: '🔍' },
   },
   // Step 2 — Postgres applies FOR UPDATE: A wins item-001
   {
@@ -364,7 +364,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
       style={{
         padding: '7px 14px',
         borderRadius: 8,
-        border: `2px solid ${opts.disabled ? '#e2e8f0' : (opts.color || '#64748b')}`,
+        border: `2px solid ${opts.disabled ? '#e2e8f0' : (opts.color || '#475569')}`,
         background: opts.disabled ? '#f8fafc' : opts.primary ? `${opts.color || '#fbbf24'}20` : 'transparent',
         color: opts.disabled ? '#475569' : (opts.color || '#334155'),
         cursor: opts.disabled ? 'not-allowed' : 'pointer',
@@ -389,7 +389,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
           <motion.h2
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
-            style={{ fontSize: 24, fontWeight: 700, color: '#0f172a', margin: 0 }}
+            style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}
           >
             The Claim Mechanism
             <span style={{ fontSize: 12, color: '#fbbf24', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
@@ -406,7 +406,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <span style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace', marginRight: 4 }}>
+          <span style={{ fontSize: 11, color: '#475569', fontFamily: 'monospace', marginRight: 4 }}>
             Step {Math.max(currentStepIdx + 1, 0)} / {RACE_STEPS.length}
           </span>
           {isAtStart
@@ -415,7 +415,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
               ? ctrlBtn('↻ Restart', runRace, { color: '#fbbf24', primary: true })
               : ctrlBtn('Step →', stepForward, { color: '#22c55e', primary: true })
           }
-          {ctrlBtn('Reset', reset, { color: '#64748b', disabled: isAtStart })}
+          {ctrlBtn('Reset', reset, { color: '#475569', disabled: isAtStart })}
         </div>
       </div>
 
@@ -428,7 +428,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
           const isDone = state === 'done';
           const bg = isActive ? `${meta.color}25` : isDone ? `${meta.color}10` : '#f8fafc';
           const border = isActive ? meta.color : isDone ? `${meta.color}60` : '#e2e8f0';
-          const textColor = isActive ? meta.color : isDone ? `${meta.color}aa` : '#64748b';
+          const textColor = isActive ? meta.color : isDone ? `${meta.color}aa` : '#475569';
           return (
             <React.Fragment key={p}>
               <motion.button
@@ -477,7 +477,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             border: '1px solid #e2e8f0',
             padding: 14,
           }}>
-            <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', marginBottom: 10, letterSpacing: '0.05em' }}>
+            <div style={{ fontSize: 11, color: '#475569', fontWeight: 600, textTransform: 'uppercase', marginBottom: 10, letterSpacing: '0.05em' }}>
               Work items queue (in Postgres)
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
@@ -509,7 +509,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                       fontWeight: 700,
                       fontFamily: 'monospace',
                       marginTop: 5,
-                      color: item.status === 'queued' ? '#64748b' : ringColor,
+                      color: item.status === 'queued' ? '#475569' : ringColor,
                     }}>
                       {item.status === 'locked' && '🔒 '}{item.status === 'claimed' && '✓ '}{item.status.toUpperCase()}
                     </div>
@@ -531,7 +531,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             border: '1px solid #e2e8f0',
             padding: 14,
           }}>
-            <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', marginBottom: 10, letterSpacing: '0.05em' }}>
+            <div style={{ fontSize: 11, color: '#475569', fontWeight: 600, textTransform: 'uppercase', marginBottom: 10, letterSpacing: '0.05em' }}>
               Three workers racing
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -580,7 +580,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                     }}>
                       {w.name}
                     </span>
-                    <span style={{ fontSize: 12, color: '#64748b', fontFamily: 'monospace', flex: 1 }}>
+                    <span style={{ fontSize: 12, color: '#475569', fontFamily: 'monospace', flex: 1 }}>
                       {wState.message}
                     </span>
                     {wState.state === 'claimed' && (
@@ -617,7 +617,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
               borderBottom: '1px solid #e2e8f0',
               fontSize: 11,
               fontWeight: 600,
-              color: '#64748b',
+              color: '#475569',
               fontFamily: 'monospace',
             }}>
               📋 Race events
@@ -728,7 +728,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                 highlightLines={highlightLines}
                 fontSize={10}
               />
-              <div style={{ marginTop: 10, padding: '8px 10px', background: '#f8fafc', borderRadius: 6, fontSize: 10, color: '#64748b', lineHeight: 1.5 }}>
+              <div style={{ marginTop: 10, padding: '8px 10px', background: '#f8fafc', borderRadius: 6, fontSize: 10, color: '#475569', lineHeight: 1.5 }}>
                 <strong style={{ color: '#fbbf24' }}>FOR UPDATE</strong> = "lock this row while I think about it".<br />
                 <strong style={{ color: '#fbbf24' }}>SKIP LOCKED</strong> = "if another transaction has it locked, skip it — give me the next one."
               </div>
@@ -773,13 +773,13 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                 <div style={{ fontSize: 14, color: '#0f172a', lineHeight: 1.4 }}>
                   {PHASE_EXPLAINER[currentPhase].headline}
                 </div>
-                <div style={{ fontSize: 11, color: '#64748b', lineHeight: 1.45, marginTop: 3 }}>
+                <div style={{ fontSize: 11, color: '#475569', lineHeight: 1.45, marginTop: 3 }}>
                   {PHASE_EXPLAINER[currentPhase].detail}
                 </div>
               </>
             ) : (
               <>
-                <div style={{ fontSize: 13, fontWeight: 700, color: '#64748b', fontFamily: 'monospace', marginBottom: 3 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#475569', fontFamily: 'monospace', marginBottom: 3 }}>
                   The one clever trick
                 </div>
                 <div style={{ fontSize: 13, color: '#334155', lineHeight: 1.45 }}>

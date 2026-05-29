@@ -18,7 +18,7 @@ interface Column {
 }
 
 const ROLE_META: Record<ColRole, { label: string; color: string }> = {
-  identity:  { label: 'Identity',  color: '#64748b' },
+  identity:  { label: 'Identity',  color: '#475569' },
   status:    { label: 'Status',    color: '#fbbf24' },
   claim:     { label: 'Claim',     color: '#f43f5e' },
   data:      { label: 'Data',      color: '#8b5cf6' },
@@ -222,7 +222,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             <div style={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 700, color: titleColor }}>
               {title}
             </div>
-            <div style={{ fontSize: 10, color: '#64748b', marginTop: 1 }}>{subtitle}</div>
+            <div style={{ fontSize: 10, color: '#475569', marginTop: 1 }}>{subtitle}</div>
           </div>
           <span style={{ fontFamily: 'monospace', fontSize: 11, color: '#475569', marginLeft: 'auto' }}>
             {row ? '1 row' : '0 rows'}
@@ -287,14 +287,14 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                         <motion.span
                           key={`${col.name}-${value}`}
                           initial={changed ? { color: stage.color } : {}}
-                          animate={{ color: changed ? stage.color : '#64748b' }}
+                          animate={{ color: changed ? stage.color : '#475569' }}
                           transition={{ duration: 0.8 }}
                           style={{ fontFamily: 'monospace', fontSize: 11, fontWeight: changed ? 700 : 500 }}
                         >
                           {value}
                         </motion.span>
                       ) : (
-                        <span style={{ fontSize: 11, color: '#64748b', fontStyle: 'italic' }}>
+                        <span style={{ fontSize: 11, color: '#475569', fontStyle: 'italic' }}>
                           {col.description}
                         </span>
                       )}
@@ -324,7 +324,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             <motion.h2
               initial={{ opacity: 0, x: -30 }}
               animate={{ opacity: 1, x: 0 }}
-              style={{ fontSize: 24, fontWeight: 700, color: '#0f172a', margin: 0 }}
+              style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}
             >
               Database Schema
               <span style={{ fontSize: 12, color: '#06b6d4', marginLeft: 10, fontFamily: 'monospace', fontWeight: 500 }}>
@@ -346,7 +346,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <label style={{
             display: 'flex', alignItems: 'center', gap: 6, fontSize: 11,
-            color: '#64748b', cursor: 'pointer', fontFamily: 'monospace',
+            color: '#475569', cursor: 'pointer', fontFamily: 'monospace',
             padding: '5px 10px', border: '1px solid #e2e8f0', borderRadius: 6,
           }}>
             <input
@@ -359,7 +359,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
           </label>
           <label style={{
             display: 'flex', alignItems: 'center', gap: 6, fontSize: 11,
-            color: '#64748b', cursor: 'pointer', fontFamily: 'monospace',
+            color: '#475569', cursor: 'pointer', fontFamily: 'monospace',
             padding: '5px 10px', border: '1px solid #e2e8f0', borderRadius: 6,
           }}>
             <input
@@ -383,7 +383,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
         borderRadius: 10,
         border: '1px solid #e2e8f0',
       }}>
-        <span style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', marginRight: 8 }}>
+        <span style={{ fontSize: 11, color: '#475569', fontWeight: 600, textTransform: 'uppercase', marginRight: 8 }}>
           View row at stage:
         </span>
         {lifecycleStages.map((s, i) => (
@@ -397,7 +397,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                 borderRadius: 8,
                 border: i === selectedStage ? `2px solid ${s.color}` : '1px solid #e2e8f0',
                 background: i === selectedStage ? `${s.color}20` : 'transparent',
-                color: i === selectedStage ? s.color : '#64748b',
+                color: i === selectedStage ? s.color : '#475569',
                 cursor: 'pointer',
                 fontSize: 12,
                 fontWeight: 600,
@@ -467,7 +467,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
         borderRadius: 8,
         flexWrap: 'wrap',
       }}>
-        <span style={{ fontSize: 10, color: '#64748b', fontFamily: 'monospace', marginRight: 4 }}>
+        <span style={{ fontSize: 10, color: '#475569', fontFamily: 'monospace', marginRight: 4 }}>
           Column groups:
         </span>
         {ROLE_ORDER.map(r => (
@@ -510,7 +510,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
               <span style={{ fontSize: 14 }}>{t.icon}</span>
               <div>
                 <code style={{ fontSize: 12, color: '#f97316' }}>{t.label}</code>
-                <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>{t.desc}</div>
+                <div style={{ fontSize: 10, color: '#475569', marginTop: 2 }}>{t.desc}</div>
               </div>
             </div>
           ))}
