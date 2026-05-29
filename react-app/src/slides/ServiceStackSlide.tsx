@@ -1,338 +1,205 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { SlideProps } from '../types';
-import { ArchitectureMini } from '../components/ArchitectureMini';
+import { ArchitectureMini, MiniBox } from '../components/ArchitectureMini';
 import { CodeBlock } from '../components/CodeBlock';
 
 /**
  * Slide 2 — "the service stack"
  *
- * A reference slide that introduces newcomers to what they actually get when
- * they import the postgres-lro Go package: three layers (Handler, Service,
- * Repository) that ship inside the package, plus how the consumer wires each
- * one up. Static layout (no animation) — three stacked cards, each with a
- * plain-English explanation and an optional code peek.
+ * Code-as-the-star: a single ~30-line Go integration shown as the visual hero.
+ * Step through Repository → Service → Handler → Register, with line highlights
+ * on the code, a colored mini-architecture inset that lights up the relevant
+ * box, and a plain-English explainer card that updates per step.
  */
 
-// ─── Per-layer data ─────────────────────────────────────────────────
+// ─── The integration code (the whole slide's hero) ──────────────────
 
-type LayerId = 'handler' | 'service' | 'repository';
+const INTEGRATION_CODE = `package main
 
-interface Layer {
-  id: LayerId;
+import (
+    "context"
+
+    "bitbucket.dentsplysirona.com/libgo/postgres-lro/lro"
+    longrunningpb "cloud.google.com/go/longrunning/autogen/longrunningpb"
+)
+
+func main() {
+    ctx := context.Background()
+
+    // 1. Repository — owns the SQL + workitems tables
+    repo := &lro.Repository{}
+    if err := repo.NewRepository(ctx, cfg); err != nil {
+        log.Fatal(err)
+    }
+
+    // 2. Service — your business logic plugs in here
+    service := lro.NewService(&lro.ServiceConfig{
+        Repository:      repo,
+        ValidateRequest: myValidator,    // your code
+        UnmarshalResult: myUnmarshaller, // your code
+    })
+
+    // 3. Handler — the gRPC entry point
+    handler := lro.NewHandler(service, nil)
+
+    // 4. Register on your gRPC server — done
+    longrunningpb.RegisterOperationsServer(srv, handler)
+}`;
+
+// ─── Phases ─────────────────────────────────────────────────────────
+
+type Phase = 'repository' | 'service' | 'handler' | 'register';
+
+interface PhaseStep {
+  phase: Phase;
+  /** Line numbers (1-based, matching the integration code above) to highlight */
+  highlightLines: number[];
+  /** Architecture-mini boxes to light up for this step */
+  miniHighlight: MiniBox[];
+  /** Color for chips + mini-arch (matches the Architecture slide palette) */
+  color: string;
   icon: string;
-  name: string;
-  filePath: string;
-  tagline: string;
-  color: string;          // matches Architecture slide colors
-  whatItDoes: string[];   // 2-4 plain-English bullets
-  howYouUseIt: string[];  // 2-3 integration bullets
-  code: string;           // Go-flavored code peek
-  codeTitle: string;
-  crossRef: { text: string; targetSlide?: string };
+  chipLabel: string;
+  /** Plain-English explainer card */
+  headline: string;
+  detail: string;
 }
 
-const LAYERS: Layer[] = [
+const STEPS: PhaseStep[] = [
   {
-    id: 'handler',
-    icon: '🔌',
-    name: 'Handler',
-    filePath: 'lro/handler.go',
-    tagline: 'the gRPC entry point — receives RPC calls from your clients',
-    color: '#3b82f6',
-    whatItDoes: [
-      'Implements the standard google.longrunning.Operations gRPC interface',
-      'Receives Compute(), GetOperation(), CancelOperation(), and friends',
-      'Validates auth, delegates to Service, returns the Operation handle to the client',
-    ],
-    howYouUseIt: [
-      'You register it on your gRPC server with one line of setup code',
-      'Optionally provide hooks (e.g. OnAfterReleaseOnSuccess) for custom behavior',
-    ],
-    code: `// in your gRPC server setup
-handler := lro.NewHandler(service, &lro.HandlerConfig{
-    Hooks: &lro.HandlerHooks{
-        OnAfterReleaseOnSuccess: myCustomCallback,
-    },
-})
-
-// register the standard longrunning.Operations interface
-longrunningpb.RegisterOperationsServer(grpcServer, handler)`,
-    codeTitle: 'wiring the Handler into your gRPC server',
-    crossRef: {
-      text: 'standard gRPC pattern — no surprises if you have built gRPC services before',
-    },
-  },
-  {
-    id: 'service',
-    icon: '⚙️',
-    name: 'Service',
-    filePath: 'lro/service.go',
-    tagline: 'orchestrates the LRO lifecycle — where your business logic plugs in',
-    color: '#8b5cf6',
-    whatItDoes: [
-      'Converts an incoming Compute() request into a work item',
-      'Handles cache-key deduplication — same request, same Operation handle',
-      'Talks to the Repository for persistence',
-      'Tracks worker versions so the right workers pick up the right jobs',
-    ],
-    howYouUseIt: [
-      'You provide a request validator and a result unmarshaller specific to your domain',
-      'You wire it to the Repository and your blob storage',
-    ],
-    code: `// in your application setup
-service := lro.NewService(&lro.ServiceConfig{
-    Repository:  repo,
-    BlobStorage: blobStorage,
-
-    // your domain-specific validation:
-    ValidateRequest: func(req *anypb.Any) error {
-        var r MyComputeRequest
-        if err := req.UnmarshalTo(&r); err != nil { return err }
-        return r.Validate()
-    },
-
-    // turn the worker's raw output back into your typed result:
-    UnmarshalResult: func(data []byte) (*anypb.Any, error) { ... },
-})`,
-    codeTitle: 'building the Service with your domain hooks',
-    crossRef: {
-      text: 'talks to the Repository for storage — see the Database Schema slide for what gets stored',
-      targetSlide: 'Database Schema',
-    },
-  },
-  {
-    id: 'repository',
-    icon: '📦',
-    name: 'Repository',
-    filePath: 'lro/repository.go',
-    tagline: 'owns all the SQL — you call methods, never write a query',
+    phase: 'repository',
+    highlightLines: [13, 14, 15, 16, 17],
+    miniHighlight: ['postgres', 'repository'],
     color: '#f97316',
-    whatItDoes: [
-      'Provides a Go API over the workitems_active and workitems_inactive Postgres tables',
-      'Methods cover the whole lifecycle: EnqueueWorkItem, ClaimWorkItem, RefreshClaim, ReleaseWorkItem, CancelOperation',
-      'This is where FOR UPDATE SKIP LOCKED lives — the trick that lets workers race without colliding',
-    ],
-    howYouUseIt: [
-      'You point it at your Postgres connection during setup; the package owns the schema',
-      'Migrations live in lro/dbmigrations/ — you run them as part of your deploy',
-    ],
-    code: `// during setup
-repo := &lro.Repository{}
-if err := repo.NewRepository(ctx, cfg); err != nil { return err }
-
-// from then on, you call methods like:
-//   repo.EnqueueWorkItem(ctx, ...)        — handler enqueues a new request
-//   repo.ClaimWorkItem(ctx, workerID, ...) — worker grabs the next job (FOR UPDATE SKIP LOCKED)
-//   repo.RefreshClaim(ctx, item, ...)      — worker sends a heartbeat
-//   repo.ReleaseWorkItem(ctx, item, ...)   — worker finishes and writes the result`,
-    codeTitle: 'using the Repository',
-    crossRef: {
-      text: 'see the Claim Mechanism slide for FOR UPDATE SKIP LOCKED in action',
-      targetSlide: 'Claim Mechanism',
-    },
+    icon: '📦',
+    chipLabel: '1. Repository',
+    headline: 'Repository: owns the SQL and the tables.',
+    detail:
+      "Pass it your Postgres connection. The package creates and migrates the workitems_active / workitems_inactive tables, and gives you a typed Go API (EnqueueWorkItem, ClaimWorkItem, RefreshClaim, ReleaseWorkItem, …). You never write SQL yourself.",
+  },
+  {
+    phase: 'service',
+    highlightLines: [19, 20, 21, 22, 23, 24],
+    miniHighlight: ['service', 'repository'],
+    color: '#8b5cf6',
+    icon: '⚙️',
+    chipLabel: '2. Service',
+    headline: 'Service: where your business logic plugs in.',
+    detail:
+      "The Service orchestrates the LRO lifecycle. You provide two callbacks — your domain-specific request validator and result unmarshaller — and the package handles enqueue, cache deduplication, and result delivery. This is the only place you write code specific to your operation.",
+  },
+  {
+    phase: 'handler',
+    highlightLines: [26, 27],
+    miniHighlight: ['handler', 'service'],
+    color: '#3b82f6',
+    icon: '🔌',
+    chipLabel: '3. Handler',
+    headline: 'Handler: the gRPC entry point.',
+    detail:
+      "The Handler implements the standard google.longrunning.Operations gRPC interface. Your clients call Compute(), GetOperation(), CancelOperation() — all of it is routed through here. Optional hooks (e.g. OnAfterReleaseOnSuccess) let you inject custom behavior at key lifecycle points.",
+  },
+  {
+    phase: 'register',
+    highlightLines: [29, 30],
+    miniHighlight: ['client', 'handler', 'service', 'repository', 'postgres'],
+    color: '#22c55e',
+    icon: '✅',
+    chipLabel: '4. Register & run',
+    headline: 'Register it on your gRPC server — done.',
+    detail:
+      "One line wires the LRO handler into your existing gRPC server. From this point on, clients can submit long-running operations and poll for results. ~20 lines of integration, total.",
   },
 ];
 
-// ─── Single layer card ──────────────────────────────────────────────
-
-const LayerCard: React.FC<{
-  layer: Layer;
-  isOpen: boolean;
-  onToggleCode: () => void;
-  goToSlide?: (target: number | string) => void;
-}> = ({ layer, isOpen, onToggleCode, goToSlide }) => {
-  const { color } = layer;
-  const cardRef = useRef<HTMLDivElement | null>(null);
-
-  // When this card's code panel opens, scroll it into view so the audience
-  // (and the presenter) doesn't have to hunt for the newly-revealed code.
-  useEffect(() => {
-    if (!isOpen) return;
-    // Defer to next frame so the panel has rendered with its real height first.
-    const raf = requestAnimationFrame(() => {
-      cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [isOpen]);
-
-  return (
-    <div
-      ref={cardRef}
-      style={{
-        background: '#ffffff',
-        border: `1px solid ${color}40`,
-        borderRadius: 12,
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      {/* Colored header bar */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 14,
-        padding: '14px 20px',
-        background: `${color}12`,
-        borderBottom: `1px solid ${color}30`,
-      }}>
-        <span style={{ fontSize: 28 }}>{layer.icon}</span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 22, fontWeight: 800, color, fontFamily: 'monospace' }}>
-              {layer.name}
-            </span>
-            <span style={{ fontSize: 13, color: '#475569', fontFamily: 'monospace' }}>
-              {layer.filePath}
-            </span>
-          </div>
-          <div style={{ fontSize: 14, color: '#334155', marginTop: 2 }}>
-            {layer.tagline}
-          </div>
-        </div>
-      </div>
-
-      {/* Bullets row */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: '1fr 1fr',
-        gap: 0,
-      }}>
-        <div style={{
-          padding: '14px 20px',
-          borderRight: `1px solid ${color}20`,
-        }}>
-          <div style={{
-            fontSize: 12,
-            fontWeight: 800,
-            color,
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
-            marginBottom: 8,
-            fontFamily: 'monospace',
-          }}>
-            what it does
-          </div>
-          <ul style={{ margin: 0, paddingLeft: 20, color: '#0f172a', fontSize: 14, lineHeight: 1.55 }}>
-            {layer.whatItDoes.map((b, i) => (
-              <li key={i} style={{ marginBottom: 4 }}>{b}</li>
-            ))}
-          </ul>
-        </div>
-        <div style={{
-          padding: '14px 20px',
-        }}>
-          <div style={{
-            fontSize: 12,
-            fontWeight: 800,
-            color,
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
-            marginBottom: 8,
-            fontFamily: 'monospace',
-          }}>
-            how you use it
-          </div>
-          <ul style={{ margin: 0, paddingLeft: 20, color: '#0f172a', fontSize: 14, lineHeight: 1.55 }}>
-            {layer.howYouUseIt.map((b, i) => (
-              <li key={i} style={{ marginBottom: 4 }}>{b}</li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-      {/* Footer: code toggle + cross-reference */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        padding: '10px 20px',
-        background: '#f8fafc',
-        borderTop: `1px solid ${color}20`,
-      }}>
-        <button
-          onClick={onToggleCode}
-          style={{
-            padding: '6px 14px',
-            borderRadius: 6,
-            border: `1.5px solid ${color}`,
-            background: isOpen ? `${color}15` : '#ffffff',
-            color: color,
-            cursor: 'pointer',
-            fontSize: 13,
-            fontWeight: 700,
-            fontFamily: 'monospace',
-            flexShrink: 0,
-          }}
-        >
-          {isOpen ? '▾ hide code' : '▸ show code'}
-        </button>
-        <span style={{ fontSize: 13, color: '#475569', fontStyle: 'italic' }}>
-          {layer.crossRef.targetSlide && goToSlide ? (
-            <>
-              {layer.crossRef.text}
-              {' · '}
-              <button
-                onClick={() => goToSlide(layer.crossRef.targetSlide!)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  padding: 0,
-                  color,
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
-                  fontSize: 13,
-                  fontWeight: 700,
-                  textDecoration: 'underline',
-                }}
-              >
-                jump to {layer.crossRef.targetSlide.toLowerCase()} →
-              </button>
-            </>
-          ) : (
-            layer.crossRef.text
-          )}
-        </span>
-      </div>
-
-      {/* Code peek — plain conditional render, no height animation
-          (the AnimatePresence variant occasionally clipped the inner code
-          while the height: 0 → auto interpolated). */}
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.15 }}
-          style={{
-            borderTop: `1px solid ${color}20`,
-            background: '#f8fafc',
-            padding: 14,
-            // Cap height so a long snippet gets an internal scrollbar instead
-            // of pushing the card below the viewport.
-            maxHeight: 320,
-            overflow: 'auto',
-          }}
-        >
-          <CodeBlock
-            code={layer.code}
-            language="go"
-            title={layer.codeTitle}
-            highlightLines={[]}
-            fontSize={13}
-          />
-        </motion.div>
-      )}
-    </div>
-  );
+const kbdStyle: React.CSSProperties = {
+  display: 'inline-block',
+  padding: '1px 5px',
+  margin: '0 2px',
+  fontSize: 10,
+  fontFamily: 'monospace',
+  background: '#f8fafc',
+  border: '1px solid #e2e8f0',
+  borderRadius: 3,
+  color: '#334155',
 };
 
 // ─── Main slide ─────────────────────────────────────────────────────
 
 export const ServiceStackSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) => {
-  const [openCard, setOpenCard] = useState<LayerId | null>(null);
+  // -1 = idle (intro state), otherwise index of last fired step
+  const [currentStepIdx, setCurrentStepIdx] = useState(-1);
   const [zoomPulse, setZoomPulse] = useState(true);
+  const currentStepIdxRef = useRef(-1);
+  currentStepIdxRef.current = currentStepIdx;
 
+  const fireStep = useCallback((i: number) => {
+    if (i < 0 || i >= STEPS.length) return;
+    setCurrentStepIdx(i);
+    currentStepIdxRef.current = i;
+  }, []);
+
+  const runAll = useCallback(() => fireStep(0), [fireStep]);
+
+  const stepForward = useCallback(() => {
+    const next = currentStepIdxRef.current + 1;
+    if (next < STEPS.length) fireStep(next);
+  }, [fireStep]);
+
+  const reset = useCallback(() => {
+    setCurrentStepIdx(-1);
+    currentStepIdxRef.current = -1;
+  }, []);
+
+  const jumpToPhase = useCallback((p: Phase) => {
+    const idx = STEPS.findIndex(s => s.phase === p);
+    if (idx >= 0) fireStep(idx);
+  }, [fireStep]);
+
+  // Keyboard shortcuts (capture-phase so we win over App's slide-nav)
+  useEffect(() => {
+    if (!isActive) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      const key = e.key;
+      const idx = currentStepIdxRef.current;
+      const atEnd = idx >= STEPS.length - 1;
+      const atStart = idx < 0;
+
+      if (key === ' ' || key === 'ArrowRight' || key === 'ArrowDown' || key === 'PageDown') {
+        if (!atEnd) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (atStart) runAll();
+          else stepForward();
+        }
+        return;
+      }
+      if (key === 'r' || key === 'R') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        runAll();
+        return;
+      }
+      if (key === 'Escape' || key === '0') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        reset();
+        return;
+      }
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true } as any);
+  }, [isActive, runAll, stepForward, reset]);
+
+  // Reset on slide deactivate
+  useEffect(() => {
+    if (!isActive) reset();
+  }, [isActive, reset]);
+
+  // Zoom-in cue on slide enter
   useEffect(() => {
     if (!isActive) return;
     setZoomPulse(true);
@@ -340,11 +207,45 @@ export const ServiceStackSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
     return () => clearTimeout(t);
   }, [isActive]);
 
-  useEffect(() => {
-    if (!isActive) setOpenCard(null);
-  }, [isActive]);
-
   if (!isActive) return null;
+
+  const isAtEnd = currentStepIdx >= STEPS.length - 1;
+  const isAtStart = currentStepIdx < 0;
+  const currentStep = currentStepIdx >= 0 ? STEPS[currentStepIdx] : null;
+  const highlightLines = currentStep ? currentStep.highlightLines : [];
+  // For the mini-architecture: while stepping, show only the current step's
+  // boxes; while idle, show all three boilerplate layers as the slide's focus.
+  const miniHighlight: MiniBox[] = currentStep
+    ? currentStep.miniHighlight
+    : ['handler', 'service', 'repository'];
+
+  const phaseState = (p: Phase): 'pending' | 'active' | 'done' => {
+    if (isAtStart) return 'pending';
+    const idx = STEPS.findIndex(s => s.phase === p);
+    if (currentStepIdx < idx) return 'pending';
+    if (currentStepIdx === idx) return 'active';
+    return 'done';
+  };
+
+  const ctrlBtn = (label: string, onClick: () => void, opts: { color?: string; disabled?: boolean; primary?: boolean } = {}) => (
+    <motion.button
+      whileHover={opts.disabled ? undefined : { scale: 1.05 }}
+      whileTap={opts.disabled ? undefined : { scale: 0.95 }}
+      onClick={onClick}
+      disabled={opts.disabled}
+      style={{
+        padding: '7px 14px',
+        borderRadius: 8,
+        border: `2px solid ${opts.disabled ? '#e2e8f0' : (opts.color || '#475569')}`,
+        background: opts.disabled ? '#f8fafc' : opts.primary ? `${opts.color || '#22c55e'}20` : 'transparent',
+        color: opts.disabled ? '#94a3b8' : (opts.color || '#334155'),
+        cursor: opts.disabled ? 'not-allowed' : 'pointer',
+        fontSize: 12,
+        fontWeight: 700,
+        fontFamily: 'monospace',
+      }}
+    >{label}</motion.button>
+  );
 
   return (
     <div style={{
@@ -365,51 +266,149 @@ export const ServiceStackSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             >
               the service stack
               <span style={{ fontSize: 15, color: '#8b5cf6', marginLeft: 12, fontFamily: 'monospace', fontWeight: 600 }}>
-                · zoom in · what your code wires up
+                · zoom in · your complete integration in ~20 lines
               </span>
             </motion.h2>
             <div style={{ fontSize: 13, color: '#475569', marginTop: 4 }}>
-              postgres-lro ships these three layers as one Go package. You import it, wire it into your gRPC server, and the rest happens for you.
+              this is everything you write to use postgres-lro. step through to see what each block sets up.
             </div>
           </div>
           <ArchitectureMini
-            highlight={['handler', 'service', 'repository']}
+            highlight={miniHighlight}
             pulse={zoomPulse}
             onClick={goToSlide ? () => goToSlide('Architecture') : undefined}
             caption="you are here"
             subcaption="the gRPC stack"
           />
         </div>
-      </div>
 
-      {/* Three layer cards, stacked */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, overflow: 'auto', minHeight: 0 }}>
-        {LAYERS.map(layer => (
-          <LayerCard
-            key={layer.id}
-            layer={layer}
-            isOpen={openCard === layer.id}
-            onToggleCode={() => setOpenCard(prev => prev === layer.id ? null : layer.id)}
-            goToSlide={goToSlide}
-          />
-        ))}
-      </div>
-
-      {/* Footer takeaway */}
-      <div style={{
-        padding: '14px 20px',
-        background: '#fbbf2410',
-        border: '1.5px solid #fbbf2440',
-        borderRadius: 10,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 14,
-      }}>
-        <span style={{ fontSize: 26, flexShrink: 0 }}>💡</span>
-        <div style={{ fontSize: 15, color: '#0f172a', lineHeight: 1.5 }}>
-          <strong style={{ color: '#d97706' }}>The takeaway:</strong> the only place you write code <em>specific to your operation</em> is the Service's validator + unmarshaller. Everything else — claims, heartbeats, retries, durable storage, the entire Worker side — the package handles.
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <span style={{ fontSize: 11, color: '#475569', fontFamily: 'monospace', marginRight: 4 }}>
+            step {Math.max(currentStepIdx + 1, 0)} / {STEPS.length}
+          </span>
+          {isAtStart
+            ? ctrlBtn('▶ run flow', runAll, { color: '#8b5cf6', primary: true })
+            : isAtEnd
+              ? ctrlBtn('↻ restart', runAll, { color: '#8b5cf6', primary: true })
+              : ctrlBtn('step →', stepForward, { color: '#22c55e', primary: true })}
+          {ctrlBtn('reset', reset, { color: '#475569', disabled: isAtStart })}
         </div>
       </div>
+
+      {/* Phase chips */}
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        {STEPS.map((s, i) => {
+          const state = phaseState(s.phase);
+          const isActive = state === 'active';
+          const isDone = state === 'done';
+          const bg = isActive ? `${s.color}25` : isDone ? `${s.color}10` : '#f8fafc';
+          const border = isActive ? s.color : isDone ? `${s.color}60` : '#e2e8f0';
+          const textColor = isActive ? s.color : isDone ? `${s.color}aa` : '#475569';
+          return (
+            <React.Fragment key={s.phase}>
+              <motion.button
+                onClick={() => jumpToPhase(s.phase)}
+                whileHover={{ scale: 1.06 }}
+                whileTap={{ scale: 0.94 }}
+                animate={isActive ? { scale: [1, 1.03, 1] } : { scale: 1 }}
+                transition={isActive ? { repeat: Infinity, duration: 1.5 } : { duration: 0.2 }}
+                title={`Jump to ${s.chipLabel}`}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 7,
+                  padding: '8px 16px',
+                  borderRadius: 999,
+                  background: bg,
+                  border: `2px solid ${border}`,
+                  fontSize: 14,
+                  fontWeight: 700,
+                  color: textColor,
+                  fontFamily: 'monospace',
+                  cursor: 'pointer',
+                }}
+              >
+                <span style={{ fontSize: 16 }}>{isDone ? '✓' : s.icon}</span>
+                <span>{s.chipLabel}</span>
+              </motion.button>
+              {i < STEPS.length - 1 && (
+                <span style={{ color: '#cbd5e1', fontSize: 16 }}>→</span>
+              )}
+            </React.Fragment>
+          );
+        })}
+        <span style={{ marginLeft: 'auto', fontSize: 10, color: '#475569', fontFamily: 'monospace' }} title="Keyboard shortcuts">
+          <kbd style={kbdStyle}>Space</kbd> next ·{' '}
+          <kbd style={kbdStyle}>R</kbd> restart ·{' '}
+          <kbd style={kbdStyle}>Esc</kbd> reset
+        </span>
+      </div>
+
+      {/* Code (the visual hero) — fills available height */}
+      <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+        <CodeBlock
+          code={INTEGRATION_CODE}
+          language="go"
+          title="main.go — your complete integration"
+          highlightLines={highlightLines}
+          fontSize={15}
+        />
+      </div>
+
+      {/* Plain-English explainer for the current step */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentStep?.phase ?? 'idle'}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.25 }}
+          style={{
+            padding: '14px 20px',
+            background: currentStep ? `${currentStep.color}10` : '#fbbf2410',
+            border: `1.5px solid ${currentStep ? `${currentStep.color}60` : '#fbbf2440'}`,
+            borderRadius: 10,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
+          }}
+        >
+          <span style={{ fontSize: 30, flexShrink: 0 }}>
+            {currentStep ? currentStep.icon : '💡'}
+          </span>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            {currentStep ? (
+              <>
+                <div style={{
+                  fontSize: 14,
+                  fontWeight: 800,
+                  color: currentStep.color,
+                  fontFamily: 'monospace',
+                  marginBottom: 4,
+                }}>
+                  {currentStep.chipLabel.replace(/^\d+\.\s*/, '').toLowerCase()}
+                </div>
+                <div style={{ fontSize: 16, color: '#0f172a', lineHeight: 1.45, fontWeight: 600 }}>
+                  {currentStep.headline}
+                </div>
+                <div style={{ fontSize: 13, color: '#334155', lineHeight: 1.55, marginTop: 4 }}>
+                  {currentStep.detail}
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ fontSize: 14, fontWeight: 800, color: '#d97706', fontFamily: 'monospace', marginBottom: 4 }}>
+                  the takeaway
+                </div>
+                <div style={{ fontSize: 15, color: '#0f172a', lineHeight: 1.5, fontWeight: 500 }}>
+                  This is the whole integration. ~20 lines of Go wires up the entire long-running-operations machinery — claim, heartbeat, release, retries, durable storage, deduplication. You write the two callbacks (validator + unmarshaller). The package does the rest.
+                </div>
+                <div style={{ fontSize: 12, color: '#475569', marginTop: 5 }}>
+                  press <kbd style={kbdStyle}>Space</kbd> or click <strong>▶ run flow</strong> to walk through it block by block — or jump straight to a phase above.
+                </div>
+              </>
+            )}
+          </div>
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 };
