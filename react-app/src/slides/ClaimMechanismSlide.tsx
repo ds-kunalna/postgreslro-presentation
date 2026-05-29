@@ -233,12 +233,24 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
   const [showSQL, setShowSQL] = useState(true);
 
   const currentStepIdxRef = useRef(-1);
-  const logBottomRef = useRef<HTMLDivElement | null>(null);
+  const logScrollRef = useRef<HTMLDivElement | null>(null);
   currentStepIdxRef.current = currentStepIdx;
 
-  // Auto-scroll log on event change
+  // Auto-scroll the log container to its bottom on every new event.
+  // We drive scrollTop directly (instead of scrollIntoView) because the new
+  // event mounts with height: 0 and grows via AnimatePresence, which made the
+  // earlier scrollIntoView land short. Two rAFs let the new row reach its
+  // final height before we measure scrollHeight.
   useEffect(() => {
-    logBottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    const el = logScrollRef.current;
+    if (!el) return;
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+      });
+    });
+    return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); };
   }, [events.length]);
 
   const fireStep = useCallback((i: number) => {
@@ -622,7 +634,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             }}>
               📋 race events
             </div>
-            <div style={{ flex: 1, overflow: 'auto', padding: '4px 0' }}>
+            <div ref={logScrollRef} style={{ flex: 1, overflow: 'auto', padding: '4px 0' }}>
               <AnimatePresence>
                 {events.map((ev, i) => {
                   const isLatest = i === events.length - 1;
@@ -667,7 +679,6 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                   );
                 })}
               </AnimatePresence>
-              <div ref={logBottomRef} />
               {events.length === 0 && (
                 <div style={{ padding: 22, textAlign: 'center', color: '#94a3b8', fontSize: 13, fontStyle: 'italic' }}>
                   Press <kbd style={kbdStyle}>Space</kbd> or click <strong>▶ run race</strong> — walk the race one step at a time.
