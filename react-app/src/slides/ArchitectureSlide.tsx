@@ -872,6 +872,19 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
         </span>
       </div>
 
+      {/* Wrapper around everything below the phase chips. Its `position: relative`
+          gives the popup-blur backdrop a containing block, so the blur covers
+          the diagram row + event log + phase explainer + what-if buttons — but
+          NOT the header or phase chips above. */}
+      <div style={{
+        position: 'relative',
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+        minHeight: 0,
+      }}>
+
       <div style={{ flex: 1, display: 'flex', gap: 16, minHeight: 0 }}>
         {/* SVG Diagram */}
         <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 0, position: 'relative' }}>
@@ -965,24 +978,10 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
               const info = LAYER_INFO[popupLayer];
               return (
                 <>
-                  {/* Click-outside backdrop — blurs + lightly tints the diagram
-                      so the audience's eye locks onto the sharp popup above. */}
-                  <motion.div
-                    onClick={() => setPopupLayer(null)}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      zIndex: 999,
-                      cursor: 'default',
-                      background: 'rgba(255, 255, 255, 0.4)',
-                      backdropFilter: 'blur(5px)',
-                      WebkitBackdropFilter: 'blur(5px)',
-                    }}
-                  />
+                  {/* The blur backdrop lives outside this column, at the
+                      lower-section wrapper level (further down in the JSX),
+                      so it can cover the event log + explainer + what-if too.
+                      Only the popup card itself is rendered here. */}
                   <motion.div
                     initial={{ opacity: 0, scale: 0.92, y: 8 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -1284,6 +1283,33 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
           );
         })}
       </div>
+
+      {/* Blur backdrop for the layer popup — covers the diagram row, event log,
+          phase explainer, and what-if buttons (everything inside this wrapper).
+          The popup card itself lives inside the diagram column with a higher
+          z-index, so it floats sharp above this blurred area. */}
+      <AnimatePresence>
+        {popupLayer && (
+          <motion.div
+            onClick={() => setPopupLayer(null)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              zIndex: 999,
+              cursor: 'default',
+              background: 'rgba(255, 255, 255, 0.4)',
+              backdropFilter: 'blur(5px)',
+              WebkitBackdropFilter: 'blur(5px)',
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      </div>{/* /lower-section wrapper */}
 
     </div>
   );
