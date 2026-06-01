@@ -176,7 +176,7 @@ PostgreSQL-powered work queue with complete state management
 
 ### 📊 Production Use
 
-Powers PARL, tooth-recognition, ai-scan-orientation services
+Powers parl, pcp, tooth-recognition, ai-scan-orientation, margin-line-detection
 
 </div>
 

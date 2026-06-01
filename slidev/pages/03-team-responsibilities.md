@@ -38,8 +38,8 @@ class: section-divider
     title: 'Innovation Enabler',
     icon: '🚀',
     points: [
-      'Lower the barrier to ML experimentation',
-      'Reduce time from model to production'
+      'Reduce time from model to production',
+      'Use AI to automate and optimize ML model deployment and operations'
     ]
   },
   {

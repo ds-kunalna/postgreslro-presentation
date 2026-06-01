@@ -1,5 +1,5 @@
 <template>
-  <div class="services-timeline">
+  <div class="services-timeline" :class="{ 'details-visible': expandedYear !== null }">
     <!-- Overview Timeline -->
     <div class="timeline-overview">
       <div
@@ -19,7 +19,7 @@
     <!-- Summary Stats -->
     <div class="stats-banner" v-click>
       <div class="stat">
-        <span class="stat-number">17</span>
+        <span class="stat-number">19</span>
         <span class="stat-label">services</span>
       </div>
       <div class="stat-divider">•</div>
@@ -74,7 +74,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 
 interface Service {
   date: string
@@ -122,7 +122,7 @@ const years: Year[] = [
   {
     year: 2024,
     count: 2,
-    height: 80,
+    height: 60,
     gradient: { background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
     services: [
       {
@@ -145,7 +145,7 @@ const years: Year[] = [
     height: 180,
     gradient: { background: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)' },
     services: [
-      { date: '2025-08-21', name: 'di-comparison' },
+      { date: '2025-09-03', name: 'di-comparison' },
       { date: '2025-09-11', name: 'di-segmentation-lro' },
       { date: '2025-09-30', name: 'parl-detection' },
       { date: '2025-10-09', name: 'parl' },
@@ -155,8 +155,8 @@ const years: Year[] = [
   },
   {
     year: 2026,
-    count: 4,
-    height: 120,
+    count: 6,
+    height: 180,
     gradient: { background: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)' },
     services: [
       {
@@ -172,7 +172,9 @@ const years: Year[] = [
         icon: '🔄',
         note: 'Evolved from cbctai-panoramic-curve-proposal-lro'
       },
-      { date: '2026-04-30', name: 'csg-lro' }
+      { date: '2026-04-30', name: 'csg-lro' },
+      { date: '2026-05-20', name: 'di-dx-matching' },
+      { date: '2026-05-26', name: 'cbct-anatomy-segmentation-computation' }
     ]
   }
 ]
@@ -189,6 +191,15 @@ function formatDate(dateStr: string) {
   const date = new Date(dateStr)
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
+
+// Hide logo when details are expanded
+watch(expandedYear, (newVal) => {
+  if (newVal !== null) {
+    document.body.classList.add('hide-logo')
+  } else {
+    document.body.classList.remove('hide-logo')
+  }
+})
 
 </script>
 
@@ -389,5 +400,20 @@ function formatDate(dateStr: string) {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+</style>
+
+<style>
+/* Hide logo when details are visible */
+body.hide-logo .slidev-icon-btn,
+body.hide-logo .slidev-logo,
+body.hide-logo [class*="logo"],
+body.hide-logo footer,
+body.hide-logo .bottom-0,
+body.hide-logo .left-0 {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 </style>

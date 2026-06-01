@@ -8,7 +8,3 @@ class: section-divider
 ---
 
 <ProblemSection />
-
----
-
-<SolutionSection />

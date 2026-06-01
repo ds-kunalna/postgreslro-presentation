@@ -3,6 +3,9 @@ layout: center
 class: section-divider
 ---
 
+<!-- This entire presentation was generated with Claude Code (claude.ai/code) -->
+<!-- Tech stack: Slidev (Vue 3-based presentation framework) with custom components and animations -->
+
 # 13. Summary
 
 ### Key Takeaways
@@ -61,3 +64,13 @@ layout: center
 # Thank You
 
 ### Questions?
+
+<div class="mt-12 text-xs text-gray-500">
+
+_This entire presentation was generated with [Claude Code](https://claude.ai/code)_
+
+**Tech Stack:** Slidev — a presentation framework for developers built with Vue 3 and TypeScript  
+Custom interactive components, animations, and navigation built with Vue SFCs (Single File Components)  
+Markdown-based slides with embedded code snippets, styled with Shiki syntax highlighting
+
+</div>
