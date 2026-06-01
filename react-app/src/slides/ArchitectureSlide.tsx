@@ -551,6 +551,22 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
   popupLayerRef.current = popupLayer;
 
   const [currentStepIdx, setCurrentStepIdx] = useState(-1);
+  // Auto-play state for the "▶ play all" button: when true, fireStep
+  // schedules the next step automatically via setTimeout.
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playSpeed, setPlaySpeed] = useState<0.5 | 1 | 2>(1);
+  const isPlayingRef = useRef(false);
+  const playSpeedRef = useRef<0.5 | 1 | 2>(1);
+  const playTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  isPlayingRef.current = isPlaying;
+  playSpeedRef.current = playSpeed;
+
+  const clearPlayTimer = useCallback(() => {
+    if (playTimerRef.current) {
+      clearTimeout(playTimerRef.current);
+      playTimerRef.current = null;
+    }
+  }, []);
   // null = main flow active. Otherwise we're running a "what if?" scenario.
   const [scenarioName, setScenarioName] = useState<string | null>(null);
 
@@ -611,11 +627,28 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
 
     setCurrentStepIdx(i);
     currentStepIdxRef.current = i;
-    // No auto-advance — the presenter steps manually after each event.
+
+    // If we're in auto-play ("▶ play all") mode, schedule the next step.
+    // The presenter can still pause via "❚❚ pause" or interrupt by stepping
+    // manually. Delay is scaled by the user-selected speed (0.5x slower / 2x faster).
+    if (isPlayingRef.current) {
+      const next = i + 1;
+      if (next < steps.length) {
+        const ms = steps[next].delayBefore * PACE / playSpeedRef.current;
+        playTimerRef.current = setTimeout(() => fireStep(next), ms);
+      } else {
+        // Reached end — stop auto-play.
+        setIsPlaying(false);
+        isPlayingRef.current = false;
+      }
+    }
   }, []);
 
   // Shared reset of all visual state. Does not fire any step.
   const clearState = useCallback(() => {
+    clearPlayTimer();
+    setIsPlaying(false);
+    isPlayingRef.current = false;
     setEvents([]);
     setParticles([]);
     setGlowing([]);
@@ -623,7 +656,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
     currentStepIdxRef.current = -1;
     eventId = 0;
     particleId = 0;
-  }, []);
+  }, [clearPlayTimer]);
 
   const runAll = useCallback(() => {
     clearState();
@@ -648,11 +681,54 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
   }, [clearState]);
 
   const stepForward = useCallback(() => {
+    // Manual step → break out of auto-play if it was running
+    clearPlayTimer();
+    setIsPlaying(false);
+    isPlayingRef.current = false;
     const steps = activeStepsRef.current;
     const next = currentStepIdxRef.current + 1;
     if (next >= steps.length) return;
     fireStep(next);
-  }, [fireStep]);
+  }, [clearPlayTimer, fireStep]);
+
+  // ▶ play all — start auto-advancing from wherever we are.
+  // If at the start (or end), reset first and play from step 0.
+  // If mid-flow, continue auto-advancing from the current step.
+  const playAll = useCallback(() => {
+    const steps = activeStepsRef.current;
+    const atEnd = currentStepIdxRef.current >= steps.length - 1;
+    const atStart = currentStepIdxRef.current < 0;
+
+    clearPlayTimer();
+    setIsPlaying(true);
+    isPlayingRef.current = true;
+
+    if (atStart || atEnd) {
+      // Reset state and start from step 0. (Don't call runAll to avoid
+      // clearState resetting isPlaying back to false.)
+      activeStepsRef.current = flowSteps;
+      setScenarioName(null);
+      setEvents([]);
+      setParticles([]);
+      setGlowing([]);
+      setCurrentStepIdx(-1);
+      currentStepIdxRef.current = -1;
+      eventId = 0;
+      particleId = 0;
+      fireStep(0);
+    } else {
+      // Continue from where we paused — schedule next step.
+      const next = currentStepIdxRef.current + 1;
+      const ms = steps[next].delayBefore * PACE / playSpeedRef.current;
+      playTimerRef.current = setTimeout(() => fireStep(next), ms);
+    }
+  }, [clearPlayTimer, fireStep]);
+
+  const pausePlay = useCallback(() => {
+    clearPlayTimer();
+    setIsPlaying(false);
+    isPlayingRef.current = false;
+  }, [clearPlayTimer]);
 
   const reset = useCallback(() => {
     clearState();
@@ -665,14 +741,21 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
   const jumpToPhase = useCallback((p: StepPhase) => {
     const firstIdx = flowSteps.findIndex(s => s.phase === p);
     if (firstIdx < 0) return;
-    clearState();
+    clearPlayTimer();
+    setIsPlaying(false);
+    isPlayingRef.current = false;
+    setEvents([]);
+    setParticles([]);
+    setGlowing([]);
+    eventId = 0;
+    particleId = 0;
     activeStepsRef.current = flowSteps;
     setScenarioName(null);
     // Set the prior-step index so subsequent step → continues correctly.
     currentStepIdxRef.current = firstIdx - 1;
     setCurrentStepIdx(firstIdx - 1);
     fireStep(firstIdx);
-  }, [clearState, fireStep]);
+  }, [clearPlayTimer, fireStep]);
 
   // Keyboard shortcuts (capture phase, so we run before App's slide-nav handler).
   useEffect(() => {
@@ -724,6 +807,9 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
   // Reset on deactivate
   useEffect(() => {
     if (!isActive) {
+      clearPlayTimer();
+      setIsPlaying(false);
+      isPlayingRef.current = false;
       setParticles([]);
       setEvents([]);
       setGlowing([]);
@@ -735,7 +821,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
       particleId = 0;
       eventId = 0;
     }
-  }, [isActive]);
+  }, [isActive, clearPlayTimer]);
 
   if (!isActive) return null;
 
@@ -814,13 +900,48 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
             {inScenario ? 'Scenario step ' : 'Step '}
             {Math.max(currentStepIdx + 1, 0)} / {activeSteps.length}
           </span>
-          {isAtStart
-            ? ctrlBtn('▶ run flow', runAll, { color: '#22c55e', primary: true })
-            : isAtEnd
-              ? ctrlBtn('↻ restart', runAll, { color: '#22c55e', primary: true })
-              : ctrlBtn('step →', stepForward, { color: '#22c55e', primary: true })
+
+          {/* Speed toggle — only meaningful for "play all" auto-advance */}
+          <div style={{
+            display: 'flex',
+            border: '1px solid #e2e8f0',
+            borderRadius: 6,
+            overflow: 'hidden',
+          }} title="Auto-play speed">
+            {([0.5, 1, 2] as const).map(s => (
+              <button
+                key={s}
+                onClick={() => setPlaySpeed(s)}
+                style={{
+                  padding: '6px 10px',
+                  border: 'none',
+                  background: playSpeed === s ? '#22c55e20' : '#ffffff',
+                  color: playSpeed === s ? '#16a34a' : '#475569',
+                  cursor: 'pointer',
+                  fontSize: 11,
+                  fontWeight: 700,
+                  fontFamily: 'monospace',
+                }}
+              >
+                {s}×
+              </button>
+            ))}
+          </div>
+
+          {/* Play-all / Pause toggle */}
+          {isPlaying
+            ? ctrlBtn('❚❚ pause', pausePlay, { color: '#fbbf24', primary: true })
+            : ctrlBtn('▶ play all', playAll, { color: '#22c55e', primary: true, disabled: isAtEnd && false })
           }
-          {ctrlBtn('Reset', reset, { color: '#475569', disabled: isAtStart })}
+
+          {/* Manual primary button (run / step / restart) */}
+          {isAtStart
+            ? ctrlBtn('▶ run flow', runAll, { color: '#475569' })
+            : isAtEnd
+              ? ctrlBtn('↻ restart', runAll, { color: '#475569' })
+              : ctrlBtn('step →', stepForward, { color: '#475569' })
+          }
+          {ctrlBtn('reset', reset, { color: '#475569', disabled: isAtStart })}
         </div>
       </div>
 
