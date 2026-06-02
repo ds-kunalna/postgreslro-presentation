@@ -3,11 +3,10 @@
     <!-- Controls -->
     <div class="controls">
       <button
-        @click="runGC"
-        :disabled="isRunning"
+        @click="isRunning ? togglePause() : runGC()"
         class="btn-primary"
       >
-        {{ isRunning ? 'Running GC...' : '🗑️ Run GC Sweep' }}
+        {{ isRunning ? (isPaused ? '▶️ Resume' : '⏸️ Pause') : '🗑️ Run GC Sweep' }}
       </button>
 
       <label class="checkbox-label">
@@ -216,6 +215,7 @@ interface WorkItem {
 
 // State
 const isRunning = ref(false)
+const isPaused = ref(false)
 const persistenceMode = ref(false)
 const activeTier = ref(0)
 const showCronTrigger = ref(false)
@@ -301,16 +301,14 @@ function getHoursGradient(hours: number): string {
  * @param items - The reactive array of work items for this tier
  * @param shouldDelete - Predicate function to determine if an item should be deleted
  * @param deletionCounter - Reactive counter for deleted items
- * @param animationSpeed - Current animation speed multiplier
  * @returns Number of items deleted
  */
 async function processTierDeletion(
   items: Ref<WorkItem[]>,
   shouldDelete: (item: WorkItem) => boolean,
-  deletionCounter: Ref<number>,
-  animationSpeed: number
+  deletionCounter: Ref<number>
 ): Promise<number> {
-  const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms / animationSpeed))
+  // Use the shared pauseable wait function instead of local one
   let deletedCount = 0
 
   // Phase 1: Selection - scan through and highlight items to be deleted
@@ -360,7 +358,26 @@ async function processTierDeletion(
 }
 
 // Helper functions for animation orchestration
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms / speed.value))
+// Shared pauseable wait function - respects isPaused state
+const wait = async (ms: number) => {
+  const duration = ms / speed.value
+  let elapsed = 0
+  const checkInterval = 50
+
+  while (elapsed < duration) {
+    const stepStart = Date.now()
+    await new Promise(resolve => setTimeout(resolve, checkInterval))
+
+    // Only advance elapsed time when not paused
+    if (!isPaused.value) {
+      elapsed += Date.now() - stepStart
+    }
+  }
+}
+
+function togglePause() {
+  isPaused.value = !isPaused.value
+}
 
 async function displayCronTrigger() {
   showCronTrigger.value = true
@@ -384,6 +401,7 @@ async function runGC() {
   if (isRunning.value) return
 
   isRunning.value = true
+  isPaused.value = false
   activeTier.value = 0
   showSummary.value = false
   initializeSampleData()
@@ -393,13 +411,13 @@ async function runGC() {
   // Tier 1: Delete terminal status items (failed, canceled, expired) older than 30 days
   activeTier.value = 1
   await transitionDelay()
-  await processTierDeletion(tier1Items, isTier1Eligible, tier1DeleteCount, speed.value)
+  await processTierDeletion(tier1Items, isTier1Eligible, tier1DeleteCount)
   await transitionDelay()
 
   // Tier 2: Delete soft-deleted items (status='deleted') older than 24 hours
   activeTier.value = 2
   await transitionDelay()
-  await processTierDeletion(tier2Items, isTier2Eligible, tier2DeleteCount, speed.value)
+  await processTierDeletion(tier2Items, isTier2Eligible, tier2DeleteCount)
   await transitionDelay()
 
   // Tier 3: Delete all remaining items (including 'done') older than 30 days
@@ -407,7 +425,7 @@ async function runGC() {
   if (!persistenceMode.value) {
     activeTier.value = 3
     await transitionDelay()
-    await processTierDeletion(tier3Items, isTier3Eligible, tier3DeleteCount, speed.value)
+    await processTierDeletion(tier3Items, isTier3Eligible, tier3DeleteCount)
     await transitionDelay()
   }
 
@@ -471,6 +489,24 @@ watchRestart(isRunning, () => {
 .btn-primary:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: white;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+}
+
+.btn-secondary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
 }
 
 .checkbox-label {

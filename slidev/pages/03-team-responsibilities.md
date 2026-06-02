@@ -58,12 +58,13 @@ class: section-divider
 
 <div style="font-size: 0.8em; color: #7B5FFF; margin-bottom: 30px;">Machine Learning Enablement - Empowering teams to deliver ML solutions</div>
 
-<FeatureGrid :features="[
+<div style="font-size: 1.2em;">
+<FeatureGrid size="small" :features="[
   {
     title: 'Platform & Tools',
     icon: '🛠️',
     points: [
-      'Build shared ML infrastructure',
+      'Build backend infrastructure for ML services',
       'Containerize ML libraries into Docker images',
       'Provide reusable Docker image generation tools',
       'Infrastructure support for ML scientists',
@@ -76,7 +77,7 @@ class: section-divider
     title: 'Knowledge Sharing',
     icon: '📚',
     points: [
-      'Comprehensive documentation',
+      'Comprehensive architectural documentation',
       'Best practices & patterns',
       'Technical guidance & mentorship'
     ]
@@ -88,7 +89,6 @@ class: section-divider
       'Partner with product teams',
       'Design review support',
       'Integration assistance',
-      'Cross-functional alignment'
     ]
   },
   {
@@ -101,3 +101,4 @@ class: section-divider
     ]
   }
 ]" />
+</div>

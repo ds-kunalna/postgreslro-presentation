@@ -7,6 +7,7 @@ fonts:
 highlighter: shiki
 lineNumbers: true
 transition: slide-left
+css: style.css
 title: Postgres LRO - Long Running Operations Framework
 info: |
   ## Postgres LRO

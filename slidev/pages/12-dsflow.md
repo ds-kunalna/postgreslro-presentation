@@ -54,6 +54,6 @@ class: section-divider
 
 <div class="mt-8 p-4 bg-yellow-50 border-l-4 border-yellow-500">
 
-⚠️ **Note:** DSFlow is currently in **alpha**. Interfaces and generated output may change. Recommended for new services, consult team before migrating existing services.
+⚠️ **Note:** DSFlow is currently in **alpha**. Interfaces and generated output may change. Recommended for creating new services.
 
 </div>

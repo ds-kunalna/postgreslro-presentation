@@ -1,33 +1,38 @@
 func main() {
-    taskConfig := worker.ProcessWorkItemTaskConfig{
-        Name: "tooth-recognition-task",
+	worker := newWorker()
+	taskConfig := worker.ProcessWorkItemTaskConfig{
+		Name: "tooth-recognition-worker",
 
-        Run: func(ctx context.Context, item *lro.ClaimWorkItemResult) (*anypb.Any, error) {
-            // 1. Unmarshal input
-            request := &toothrecognition.RecognizeTeethRequest{}
-            item.InputData.UnmarshalTo(request)
+		Run: func(ctx context.Context, item *lro.ClaimWorkItemResult) (*anypb.Any, error) {
+			// 1. Unmarshal input
+			request := &toothrecognition.RecognizeTeethRequest{}
+			item.InputData.UnmarshalTo(request)
 
-            // 2. Run AI computation (minutes to hours)
-            result, err := runModel(ctx, request.ScanId)
-            if err != nil {
-                return nil, fmt.Errorf("inference failed: %w", err)
-            }
+			// 2. Run AI computation
+			result, err := runModel(ctx, request.ScanId)
+			if err != nil {
+				return nil, fmt.Errorf("inference failed: %w", err)
+			}
 
-            // 3. Return result
-            return anypb.New(&toothrecognition.Response{
-                Teeth: result.Teeth,
-                Confidence: result.Confidence,
-            })
-        },
+			// 3. Return result
+			return anypb.New(&toothrecognition.Response{
+				Teeth:    result.Teeth,
+				ResultID: result.ResultID,
+			})
+		},
 
-        GetProductVersion: func(ctx context.Context) (string, error) {
-            return os.Getenv("WORKER_VERSION"), nil // e.g., "2.1.5"
-        },
-    }
+		GetProductVersion: func(ctx context.Context) (*versioning.SemanticVersion, error) {
+			productVersion, err := worker.computeClient.GetProductVersion(ctx)
+			if err != nil {
+				return nil, fmt.Errorf("failed to get product version: %w", err)
+			}
+			return &versioning.SemanticVersion{
+				Major: productVersion.GetProductVersion().GetMajor(),
+				Minor: productVersion.GetProductVersion().GetMinor(),
+				Patch: productVersion.GetProductVersion().GetPatch(),
+			}, nil
+		},
+	}
 
-    worker.Run(ctx, "lro-service:8080", "worker-pod-abc", taskConfig,
-        worker.WithMaxConcurrency(4),
-        worker.WithClaimDuration(120*time.Second),
-        worker.WithClaimRenewal(60*time.Second),
-    )
+	worker.SetupAndRunWorker(taskConfig)
 }

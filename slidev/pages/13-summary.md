@@ -69,8 +69,7 @@ layout: center
 
 _This entire presentation was generated with [Claude Code](https://claude.ai/code)_
 
-**Tech Stack:** Slidev — a presentation framework for developers built with Vue 3 and TypeScript  
-Custom interactive components, animations, and navigation built with Vue SFCs (Single File Components)  
-Markdown-based slides with embedded code snippets, styled with Shiki syntax highlighting
+**Languages:** TypeScript, JavaScript, Vue 3, Markdown  
+**Core:** Slidev 52.15, Vite 7.3, UnoCSS 66.6, Node.js 20+  
 
 </div>

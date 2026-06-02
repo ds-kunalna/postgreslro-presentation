@@ -1,4 +1,0 @@
-Attempt 1: Worker A claims → crashes → claim expires
-Attempt 2: Worker B claims → crashes → claim expires
-Attempt 3: Worker C claims → crashes → claim expires
-Cleanup: claimed_count >= 3 → status = EXHAUSTED

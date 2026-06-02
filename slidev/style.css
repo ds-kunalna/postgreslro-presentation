@@ -1,0 +1,40 @@
+:root {
+  /* Default code snippet font size - customize globally or override per-slide */
+  --code-font-size: 0.9em;
+  --code-line-height: 1.5;
+  --code-padding: 1rem;
+}
+
+/* Target all code elements */
+.slidev-code,
+.slidev-code pre,
+.slidev-code pre code,
+.slidev-code code,
+pre code,
+.shiki,
+.shiki code {
+  font-size: var(--code-font-size) !important;
+  line-height: var(--code-line-height) !important;
+}
+
+.slidev-code pre,
+pre.shiki {
+  padding: var(--code-padding) !important;
+}
+
+/* Target individual lines in Shiki */
+.shiki .line {
+  line-height: var(--code-line-height) !important;
+}
+
+/* Per-slide override examples:
+   Add to slide frontmatter:
+   style: "--code-font-size: 0.75em; --code-line-height: 1.3; --code-padding: 0.5rem"
+
+   Or in slide-specific <style> block:
+   .slidev-page {
+     --code-font-size: 1.1em;
+     --code-line-height: 1.6;
+     --code-padding: 1.5rem;
+   }
+*/

@@ -73,7 +73,6 @@ Core fields returned by all LRO operations:
     title: 'name (string)',
     points: [
       'Unique identifier for polling/tracking',
-      'Format: operations/{uuid}',
       'Used in all API calls'
     ]
   },
