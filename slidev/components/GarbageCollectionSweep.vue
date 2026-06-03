@@ -46,13 +46,13 @@
               class="workitem"
               :class="{ selected: item.selected, deleting: item.deleting }"
               :style="{
-                background: getAgeGradient(item.age),
+                background: getStatusColor(item.status),
                 transform: item.deleting ? 'scale(0)' : 'scale(1)',
               }"
             >
               <div class="workitem-id">{{ item.id }}</div>
               <div class="workitem-status">{{ item.status }}</div>
-              <div class="workitem-age">{{ item.age }}d</div>
+              <div class="workitem-age" :class="{ 'age-eligible': isTier1Eligible(item) }">{{ item.age }}d</div>
               <div v-if="item.selected && !item.deleting" class="delete-indicator">🗑️</div>
             </div>
           </TransitionGroup>
@@ -84,13 +84,13 @@
               class="workitem"
               :class="{ selected: item.selected, deleting: item.deleting }"
               :style="{
-                background: getHoursGradient(item.hours ?? 0),
+                background: getStatusColor(item.status),
                 transform: item.deleting ? 'scale(0)' : 'scale(1)',
               }"
             >
               <div class="workitem-id">{{ item.id }}</div>
               <div class="workitem-status">{{ item.status }}</div>
-              <div class="workitem-age">{{ item.hours }}h</div>
+              <div class="workitem-age" :class="{ 'age-eligible': isTier2Eligible(item) }">{{ item.hours }}h</div>
               <div v-if="item.selected && !item.deleting" class="delete-indicator">🗑️</div>
             </div>
           </TransitionGroup>
@@ -101,17 +101,17 @@
         </div>
       </div>
 
-      <!-- Tier 3: All Remaining (Only if persistence disabled) -->
+      <!-- Tier 3: Inactive Table Only (Only if persistence disabled) -->
       <div class="tier" :class="{ active: activeTier === 3, disabled: persistenceMode }">
         <div class="tier-header">
           <div class="tier-title">
             <span class="tier-number">3</span>
-            <span class="tier-name">Tier 3: All Remaining</span>
+            <span class="tier-name">Tier 3: Inactive Table</span>
             <span v-if="persistenceMode" class="tier-disabled-badge">DISABLED</span>
           </div>
           <div class="tier-meta">
             <span class="tier-threshold">Threshold: > 30 days</span>
-            <span class="tier-statuses">Status: any (including done)</span>
+            <span class="tier-statuses">Status: done, failed, canceled, expired, deleted</span>
           </div>
         </div>
 
@@ -123,13 +123,13 @@
               class="workitem"
               :class="{ selected: item.selected, deleting: item.deleting }"
               :style="{
-                background: getAgeGradient(item.age),
+                background: getStatusColor(item.status),
                 transform: item.deleting ? 'scale(0)' : 'scale(1)',
               }"
             >
               <div class="workitem-id">{{ item.id }}</div>
               <div class="workitem-status">{{ item.status }}</div>
-              <div class="workitem-age">{{ item.age }}d</div>
+              <div class="workitem-age" :class="{ 'age-eligible': isTier3Eligible(item) }">{{ item.age }}d</div>
               <div v-if="item.selected && !item.deleting" class="delete-indicator">🗑️</div>
             </div>
           </TransitionGroup>
@@ -145,7 +145,6 @@
 
 <script setup lang="ts">
 import { ref, computed, type Ref } from 'vue'
-import { ageGradient } from '../utils/animations'
 import { useAnimationSpeed } from '../utils/useAnimationSpeed'
 import { useComponentScale } from '../utils/useComponentScale'
 import SpeedControl from './SpeedControl.vue'
@@ -175,7 +174,7 @@ const { scaleStyle } = useComponentScale(props, 'top center')
  * Three-Phase Process:
  * 1. Phase 1 (Lines 1351-1360): Delete terminal status items (failed, canceled, expired) older than 30 days
  * 2. Phase 2 (Lines 1362-1371): Delete soft-deleted items (status='deleted') older than 24 hours
- * 3. Phase 3 (Lines 1373-1401): Only if persistence mode disabled, delete all remaining items (including 'done') older than 30 days
+ * 3. Phase 3 (Lines 1373-1401): Only if persistence mode disabled, delete items from inactive table (done, failed, canceled, expired, deleted) older than 30 days
  *
  * Props:
  * - scale: Number (default: 1.2) - Adjusts the overall size of the component
@@ -252,13 +251,14 @@ function initializeSampleData() {
     { id: 'item_104', status: 'deleted', age: 3, hours: 72, selected: false, deleting: false },
   ]
 
-  // Tier 3: All remaining (including done)
+  // Tier 3: Inactive table only (done, failed, canceled, expired, deleted - no running/queued)
   tier3Items.value = [
     { id: 'item_201', status: 'done', age: 35, selected: false, deleting: false },
-    { id: 'item_202', status: 'queued', age: 40, selected: false, deleting: false },
-    { id: 'item_203', status: 'done', age: 32, selected: false, deleting: false },
-    { id: 'item_204', status: 'running', age: 10, selected: false, deleting: false }, // Won't be deleted (< 30d)
-    { id: 'item_205', status: 'done', age: 50, selected: false, deleting: false },
+    { id: 'item_202', status: 'failed', age: 40, selected: false, deleting: false },
+    { id: 'item_203', status: 'canceled', age: 32, selected: false, deleting: false },
+    { id: 'item_204', status: 'expired', age: 15, selected: false, deleting: false }, // Won't be deleted (< 30d)
+    { id: 'item_205', status: 'deleted', age: 50, selected: false, deleting: false },
+    { id: 'item_206', status: 'done', age: 45, selected: false, deleting: false },
   ]
 
   tier1DeleteCount.value = 0
@@ -276,18 +276,18 @@ const isTier2Eligible = (item: WorkItem): boolean =>
 const isTier3Eligible = (item: WorkItem): boolean =>
   item.age > AGE_THRESHOLDS.ALL_REMAINING_DAYS
 
-// Age gradient (days)
-function getAgeGradient(days: number): string {
-  return ageGradient(days)
-}
-
-// Hours gradient
-function getHoursGradient(hours: number): string {
-  if (hours < 12) return '#22c55e' // green
-  if (hours < 18) return '#84cc16' // lime
-  if (hours < 24) return '#eab308' // yellow
-  if (hours < 30) return '#f97316' // orange
-  return '#ef4444' // red
+// Status-based color coding for clearer visual explanation
+function getStatusColor(status: string): string {
+  const statusColors: Record<string, string> = {
+    'done': '#22c55e',      // green - completed successfully
+    'failed': '#ef4444',    // red - failed
+    'canceled': '#f97316',  // orange - canceled
+    'expired': '#eab308',   // yellow - expired
+    'deleted': '#94a3b8',   // gray - soft deleted
+    'running': '#8b5cf6',   // purple - running (shouldn't appear in tier 3)
+    'queued': '#3b82f6',    // blue - queued (shouldn't appear in tier 3)
+  }
+  return statusColors[status] || '#64748b' // default gray
 }
 
 /**
@@ -420,7 +420,7 @@ async function runGC() {
   await processTierDeletion(tier2Items, isTier2Eligible, tier2DeleteCount)
   await transitionDelay()
 
-  // Tier 3: Delete all remaining items (including 'done') older than 30 days
+  // Tier 3: Delete items from inactive table older than 30 days
   // Only runs if persistence mode is disabled
   if (!persistenceMode.value) {
     activeTier.value = 3
@@ -749,6 +749,12 @@ watchRestart(isRunning, () => {
   font-weight: 800;
   color: #1e293b;
   margin-top: 2px;
+}
+
+.workitem-age.age-eligible {
+  font-weight: 900;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
 .delete-indicator {

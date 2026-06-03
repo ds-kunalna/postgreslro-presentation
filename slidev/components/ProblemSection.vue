@@ -84,11 +84,6 @@ const syncIssues = [
     title: 'No Fault Tolerance',
     detail: 'Worker crash = lost work, no retry'
   },
-  {
-    icon: '↑',
-    title: 'Vertical Scaling Only',
-    detail: 'Must buy bigger machines, not add workers'
-  }
 ]
 </script>
 

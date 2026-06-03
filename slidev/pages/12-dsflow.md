@@ -17,11 +17,11 @@ class: section-divider
 
 ### What It Is
 
-- CLI plugin for DSCore
-- Bootstraps postgres-lro services from templates
+- Bootstrapping and template generation tool for postgres-lro services
+- Will be a CLI plugin for DSCore (in the future)
 - Single YAML config → complete service
 - Optional AI-assisted code generation
-- **Status:** Alpha (actively developed)
+- **Status:** Alpha (under active development)
 
 </div>
 

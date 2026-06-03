@@ -11,9 +11,9 @@ class: section-divider
 style: "--code-font-size: 0.8em; --code-line-height: 1.3; --code-padding: 0.5rem"
 ---
 
-## Service Implementation: Setup
+## LRO setup
 
-<<< @/snippets/service-setup.go go
+<<< @/snippets/service-handler-setup.go go
 
 ---
 style: "--code-font-size: 0.8em; --code-line-height: 1.3; --code-padding: 0.5rem"
@@ -27,6 +27,6 @@ style: "--code-font-size: 0.8em; --code-line-height: 1.3; --code-padding: 0.5rem
 style: "--code-font-size: 0.8em; --code-line-height: 0.71; --code-padding: 0.5rem"
 ---
 
-## Worker Implementation
+## Worker setup
 
-<<< @/snippets/worker-implementation.go go
+<<< @/snippets/service-worker-setup.go go

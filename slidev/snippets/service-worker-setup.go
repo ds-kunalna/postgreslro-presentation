@@ -3,10 +3,10 @@ func main() {
 	taskConfig := worker.ProcessWorkItemTaskConfig{
 		Name: "tooth-recognition-worker",
 
-		Run: func(ctx context.Context, item *lro.ClaimWorkItemResult) (*anypb.Any, error) {
+		Run: func(ctx context.Context, claimResult *lro.ClaimWorkItemResult) (*anypb.Any, error) {
 			// 1. Unmarshal input
 			request := &toothrecognition.RecognizeTeethRequest{}
-			item.InputData.UnmarshalTo(request)
+			claimResult.InputData.UnmarshalTo(request)
 
 			// 2. Run AI computation
 			result, err := runModel(ctx, request.ScanId)

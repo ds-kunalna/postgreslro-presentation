@@ -30,8 +30,8 @@ class: section-divider
     title: 'Force Multiplier',
     icon: '🤝',
     points: [
-      'Accelerate ML teams through shared solutions',
-      'Partner across functions to deliver ML capabilities'
+      'Accelerate teams through shared solutions',
+      'Partner across functions to deliver reusable ML infrastructure components'
     ]
   },
   {
@@ -39,7 +39,7 @@ class: section-divider
     icon: '🚀',
     points: [
       'Reduce time from model to production',
-      'Use AI to automate and optimize ML model deployment and operations'
+      'Use AI to automate and optimize ML model deployment processes and operations'
     ]
   },
   {
@@ -77,7 +77,6 @@ class: section-divider
     title: 'Knowledge Sharing',
     icon: '📚',
     points: [
-      'Comprehensive architectural documentation',
       'Best practices & patterns',
       'Technical guidance & mentorship'
     ]

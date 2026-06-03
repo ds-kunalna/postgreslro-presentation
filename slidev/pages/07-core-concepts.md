@@ -52,12 +52,6 @@ For completed/failed items
 
 </div>
 
-<div class="text-sm text-gray-600 mt-6">
-
-*Why two tables? Keeps claim queries fast by avoiding index bloat from thousands of completed operations.*
-
-</div>
-
 ---
 
 ## 3. Workers
