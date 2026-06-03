@@ -272,9 +272,10 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                     >
                       <span style={{
                         fontFamily: 'monospace',
-                        fontSize: 16,
-                        color: col.highlight ? titleColor : '#0f172a',
-                        fontWeight: col.highlight ? 800 : 600,
+                        fontSize: changed ? 19 : 16,
+                        color: changed ? stage.color : col.highlight ? titleColor : '#0f172a',
+                        fontWeight: changed ? 800 : col.highlight ? 800 : 600,
+                        transition: 'font-size 0.25s',
                       }}>
                         {col.name}
                       </span>
@@ -289,7 +290,11 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                           initial={changed ? { color: stage.color } : {}}
                           animate={{ color: changed ? stage.color : '#334155' }}
                           transition={{ duration: 0.8 }}
-                          style={{ fontFamily: 'monospace', fontSize: 14, fontWeight: changed ? 800 : 600 }}
+                          style={{
+                            fontFamily: 'monospace',
+                            fontSize: changed ? 17 : 14,
+                            fontWeight: changed ? 800 : 600,
+                          }}
                         >
                           {value}
                         </motion.span>
@@ -393,6 +398,8 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
+              animate={{ scale: i === selectedStage ? 1.08 : 1 }}
+              transition={{ duration: 0.2 }}
               onClick={() => setSelectedStage(i)}
               style={{
                 padding: '9px 18px',
@@ -401,15 +408,16 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                 background: i === selectedStage ? `${s.color}20` : 'transparent',
                 color: i === selectedStage ? s.color : '#475569',
                 cursor: 'pointer',
-                fontSize: 15,
-                fontWeight: 700,
+                fontSize: i === selectedStage ? 17 : 15,
+                fontWeight: i === selectedStage ? 800 : 700,
                 fontFamily: 'monospace',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 7,
+                boxShadow: i === selectedStage ? `0 4px 14px ${s.color}30` : 'none',
               }}
             >
-              <span style={{ fontSize: 17 }}>{s.icon}</span>
+              <span style={{ fontSize: i === selectedStage ? 20 : 17 }}>{s.icon}</span>
               {s.label}
             </motion.button>
             {i < lifecycleStages.length - 1 && (
@@ -423,7 +431,7 @@ export const DatabaseSchemaSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
           </React.Fragment>
         ))}
         <div style={{ flex: 1 }} />
-        <span style={{ fontSize: 14, color: stage.color, fontFamily: 'monospace', fontStyle: 'italic', fontWeight: 600 }}>
+        <span style={{ fontSize: 17, color: stage.color, fontFamily: 'monospace', fontStyle: 'italic', fontWeight: 700 }}>
           {stage.narration}
         </span>
       </div>

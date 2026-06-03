@@ -1112,13 +1112,13 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                       position: 'absolute',
                       top: 14,
                       right: 14,
-                      width: 420,
+                      width: 600,
                       maxHeight: 'calc(100% - 28px)',
                       overflow: 'auto',
                       background: '#ffffff',
-                      border: `2px solid ${info.color}`,
-                      borderRadius: 12,
-                      boxShadow: `0 16px 48px ${info.color}30, 0 6px 18px rgba(15, 23, 42, 0.12)`,
+                      border: `3px solid ${info.color}`,
+                      borderRadius: 14,
+                      boxShadow: `0 20px 56px ${info.color}40, 0 8px 22px rgba(15, 23, 42, 0.15)`,
                       zIndex: 1000,
                     }}
                   >
@@ -1126,22 +1126,22 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                     <div style={{
                       display: 'flex',
                       alignItems: 'flex-start',
-                      gap: 12,
-                      padding: '14px 18px',
-                      background: `${info.color}10`,
+                      gap: 16,
+                      padding: '22px 26px',
+                      background: `${info.color}14`,
                       borderBottom: `1px solid ${info.color}30`,
                     }}>
-                      <span style={{ fontSize: 30, lineHeight: 1, flexShrink: 0 }}>{info.icon}</span>
+                      <span style={{ fontSize: 52, lineHeight: 1, flexShrink: 0 }}>{info.icon}</span>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: 22, fontWeight: 800, color: info.color, fontFamily: 'monospace' }}>
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 38, fontWeight: 900, color: info.color, fontFamily: 'monospace', letterSpacing: '-0.01em' }}>
                             {info.name}
                           </span>
-                          <span style={{ fontSize: 12, color: '#475569', fontFamily: 'monospace' }}>
+                          <span style={{ fontSize: 17, color: '#475569', fontFamily: 'monospace', fontWeight: 600 }}>
                             {info.file}
                           </span>
                         </div>
-                        <div style={{ fontSize: 13, color: '#334155', fontStyle: 'italic', marginTop: 3 }}>
+                        <div style={{ fontSize: 20, color: '#0f172a', fontStyle: 'italic', marginTop: 7, lineHeight: 1.4, fontWeight: 600 }}>
                           {info.tagline}
                         </div>
                       </div>
@@ -1163,13 +1163,14 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                     {/* Bullets */}
                     <ul style={{
                       margin: 0,
-                      padding: '14px 18px 8px 36px',
-                      fontSize: 14,
+                      padding: '22px 26px 12px 48px',
+                      fontSize: 20,
                       color: '#0f172a',
-                      lineHeight: 1.6,
+                      lineHeight: 1.65,
+                      fontWeight: 500,
                     }}>
                       {info.bullets.map((b, i) => (
-                        <li key={i} style={{ marginBottom: 6 }}>{b}</li>
+                        <li key={i} style={{ marginBottom: 11 }}>{b}</li>
                       ))}
                     </ul>
                     <div style={{
@@ -1200,14 +1201,14 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
           flexShrink: 0,
         }}>
           <div style={{
-            padding: '10px 14px',
+            padding: '12px 14px',
             borderBottom: '1px solid #e2e8f0',
             display: 'flex',
             alignItems: 'center',
-            gap: 6,
+            gap: 8,
           }}>
-            <span style={{ fontSize: 14 }}>📋</span>
-            <span style={{ fontSize: 14, fontWeight: 700, color: '#334155', fontFamily: 'monospace' }}>
+            <span style={{ fontSize: 18 }}>📋</span>
+            <span style={{ fontSize: 17, fontWeight: 800, color: '#334155', fontFamily: 'monospace' }}>
               Flow Events
             </span>
           </div>
@@ -1221,7 +1222,7 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                     initial={{ opacity: 0, x: 10, height: 0 }}
                     animate={{ opacity: 1, x: 0, height: 'auto' }}
                     style={{
-                      padding: isLatest ? '12px 14px' : '7px 14px',
+                      padding: isLatest ? '16px 14px' : '9px 14px',
                       borderBottom: '1px solid #f8fafc',
                       borderLeft: isLatest ? `4px solid ${ev.color}` : '4px solid transparent',
                       background: isLatest ? `${ev.color}0e` : 'transparent',
@@ -1231,13 +1232,13 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                     <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                       <span style={{
                         flexShrink: 0,
-                        width: isLatest ? 28 : 22,
-                        height: isLatest ? 28 : 22,
+                        width: isLatest ? 36 : 26,
+                        height: isLatest ? 36 : 26,
                         borderRadius: '50%',
                         background: `${ev.color}22`,
                         border: `1.5px solid ${ev.color}`,
                         color: ev.color,
-                        fontSize: isLatest ? 13 : 11,
+                        fontSize: isLatest ? 17 : 13,
                         fontWeight: 800,
                         fontFamily: 'monospace',
                         display: 'flex',
@@ -1245,15 +1246,15 @@ export const ArchitectureSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                         justifyContent: 'center',
                         lineHeight: 1,
                       }}>{ev.step}</span>
-                      <span style={{ fontSize: isLatest ? 18 : 14, flexShrink: 0 }}>{ev.icon}</span>
+                      <span style={{ fontSize: isLatest ? 26 : 18, flexShrink: 0 }}>{ev.icon}</span>
                       <div style={{ minWidth: 0, flex: 1 }}>
-                        <span style={{ fontSize: 10, color: '#475569', fontFamily: 'monospace' }}>{ev.time}</span>
+                        <span style={{ fontSize: 12, color: '#475569', fontFamily: 'monospace' }}>{ev.time}</span>
                         <div style={{
-                          fontSize: isLatest ? 16 : 13,
+                          fontSize: isLatest ? 22 : 15,
                           color: ev.color,
                           lineHeight: 1.4,
                           marginTop: 3,
-                          fontWeight: isLatest ? 700 : 500,
+                          fontWeight: isLatest ? 800 : 600,
                         }}>{ev.label}</div>
                       </div>
                     </div>
