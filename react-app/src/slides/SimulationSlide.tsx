@@ -675,17 +675,26 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
           </div>
           {workers.map(worker => {
             const canCrash = worker.status === 'processing' || worker.status === 'claiming';
+            const isActiveWorker = worker.status !== 'idle';
             return (
               <motion.div
                 key={worker.id}
                 layout
+                animate={{
+                  scale: isActiveWorker ? 1.03 : 1,
+                  boxShadow: isActiveWorker
+                    ? `0 6px 20px ${workerStatusColors[worker.status]}30`
+                    : '0 0 0 rgba(0,0,0,0)',
+                }}
+                transition={{ duration: 0.25 }}
                 style={{
                   background: '#f8fafc',
                   borderRadius: 10,
-                  border: `2px solid ${workerStatusColors[worker.status]}60`,
+                  border: `2px solid ${workerStatusColors[worker.status]}${isActiveWorker ? 'cc' : '60'}`,
                   padding: 16,
                   position: 'relative',
                   overflow: 'hidden',
+                  transformOrigin: 'left center',
                 }}
               >
                 {canCrash && (
@@ -758,7 +767,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                     }}
                   />
                   <span style={{
-                    fontSize: 16,
+                    fontSize: isActiveWorker ? 18 : 16,
                     fontFamily: 'monospace',
                     color: '#0f172a',
                     fontWeight: 800,
@@ -768,9 +777,9 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                 </div>
 
                 <div style={{
-                  fontSize: 13,
+                  fontSize: isActiveWorker ? 15 : 13,
                   color: workerStatusColors[worker.status],
-                  fontWeight: 700,
+                  fontWeight: isActiveWorker ? 800 : 700,
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
                   marginBottom: worker.status === 'processing' ? 8 : 0,
@@ -1107,7 +1116,7 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                     initial={{ opacity: 0, x: 10, height: 0 }}
                     animate={{ opacity: 1, x: 0, height: 'auto' }}
                     style={{
-                      padding: isLatest ? '10px 14px' : '7px 14px',
+                      padding: isLatest ? '14px 14px' : '8px 14px',
                       borderBottom: '1px solid #f8fafc',
                       borderLeft: isLatest ? `4px solid ${log.color}` : '4px solid transparent',
                       background: isLatest ? `${log.color}0e` : 'transparent',
@@ -1115,20 +1124,21 @@ export const SimulationSlide: React.FC<SlideProps> = ({ isActive, goToSlide }) =
                     }}
                   >
                     <div style={{ display: 'flex', gap: 9, alignItems: 'flex-start' }}>
-                      <span style={{ fontSize: isLatest ? 18 : 14 }}>{log.icon}</span>
+                      <span style={{ fontSize: isLatest ? 26 : 14 }}>{log.icon}</span>
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div>
                           <span style={{ color: '#475569', fontSize: 11 }}>{log.time}</span>
-                          <span style={{ color: log.color, fontWeight: 800, marginLeft: 6, fontSize: isLatest ? 13 : 12 }}>
+                          <span style={{ color: log.color, fontWeight: 800, marginLeft: 6, fontSize: isLatest ? 16 : 12 }}>
                             {logMode === 'simple' ? log.actorSimple : log.actorTechnical}
                           </span>
                         </div>
                         <div style={{
                           color: isLatest ? '#0f172a' : '#334155',
                           fontFamily: logMode === 'technical' ? 'monospace' : 'inherit',
-                          fontSize: isLatest ? 14 : 12,
-                          marginTop: 2,
-                          fontWeight: isLatest ? 600 : 500,
+                          fontSize: isLatest ? 18 : 12,
+                          marginTop: 3,
+                          fontWeight: isLatest ? 700 : 500,
+                          lineHeight: isLatest ? 1.4 : 1.5,
                         }}>
                           {logMode === 'simple' ? log.messageSimple : log.messageTechnical}
                         </div>

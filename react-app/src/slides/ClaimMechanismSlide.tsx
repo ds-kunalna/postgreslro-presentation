@@ -447,7 +447,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                 onClick={() => jumpToPhase(p)}
                 whileHover={{ scale: 1.06 }}
                 whileTap={{ scale: 0.94 }}
-                animate={isActive ? { scale: [1, 1.03, 1] } : { scale: 1 }}
+                animate={isActive ? { scale: [1, 1.08, 1] } : { scale: 1 }}
                 transition={isActive ? { repeat: Infinity, duration: 1.5 } : { duration: 0.2 }}
                 title={`Jump to “${meta.label}”`}
                 style={{
@@ -456,14 +456,14 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                   borderRadius: 999,
                   background: bg,
                   border: `2px solid ${border}`,
-                  fontSize: 14,
-                  fontWeight: 700,
+                  fontSize: isActive ? 16 : 14,
+                  fontWeight: isActive ? 800 : 700,
                   color: textColor,
                   fontFamily: 'monospace',
                   cursor: 'pointer',
                 }}
               >
-                <span style={{ fontSize: 16 }}>{isDone ? '✓' : meta.icon}</span>
+                <span style={{ fontSize: isActive ? 18 : 16 }}>{isDone ? '✓' : meta.icon}</span>
                 <span>{meta.label}</span>
               </motion.button>
               {i < PHASE_ORDER.length - 1 && (
@@ -554,6 +554,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                   : wState.state === 'skipping' ? '#f97316'
                   : '#475569';
                 const pulsing = wState.state === 'scanning' || wState.state === 'skipping';
+                const isActiveWorker = wState.state !== 'idle';
                 return (
                   <motion.div
                     key={w.id}
@@ -562,6 +563,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                       borderColor: (wState.state === 'claimed' || wState.state === 'locked')
                         ? `${w.color}80`
                         : pulsing ? '#fbbf2480' : '#cbd5e180',
+                      scale: isActiveWorker ? 1.025 : 1,
                     }}
                     style={{
                       display: 'flex',
@@ -570,7 +572,8 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                       padding: '14px 18px',
                       background: '#ffffff',
                       borderRadius: 8,
-                      border: '1.5px solid',
+                      border: isActiveWorker ? '2px solid' : '1.5px solid',
+                      transformOrigin: 'left center',
                     }}
                   >
                     <motion.div
@@ -584,7 +587,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                       }}
                     />
                     <span style={{
-                      fontSize: 16,
+                      fontSize: isActiveWorker ? 18 : 16,
                       fontFamily: 'monospace',
                       fontWeight: 800,
                       color: w.color,
@@ -592,7 +595,13 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                     }}>
                       {w.name}
                     </span>
-                    <span style={{ fontSize: 14, color: '#334155', fontFamily: 'monospace', flex: 1 }}>
+                    <span style={{
+                      fontSize: isActiveWorker ? 16 : 14,
+                      color: isActiveWorker ? '#0f172a' : '#334155',
+                      fontFamily: 'monospace',
+                      flex: 1,
+                      fontWeight: isActiveWorker ? 700 : 500,
+                    }}>
                       {wState.message}
                     </span>
                     {wState.state === 'claimed' && (
@@ -644,7 +653,7 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                       initial={{ opacity: 0, x: 10, height: 0 }}
                       animate={{ opacity: 1, x: 0, height: 'auto' }}
                       style={{
-                        padding: isLatest ? '12px 14px' : '7px 14px',
+                        padding: isLatest ? '16px 14px' : '9px 14px',
                         borderBottom: '1px solid #f8fafc',
                         borderLeft: isLatest ? `4px solid ${ev.color}` : '4px solid transparent',
                         background: isLatest ? `${ev.color}0e` : 'transparent',
@@ -653,13 +662,13 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                       <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                         <span style={{
                           flexShrink: 0,
-                          width: isLatest ? 28 : 22,
-                          height: isLatest ? 28 : 22,
+                          width: isLatest ? 36 : 26,
+                          height: isLatest ? 36 : 26,
                           borderRadius: '50%',
                           background: `${ev.color}22`,
                           border: `1.5px solid ${ev.color}`,
                           color: ev.color,
-                          fontSize: isLatest ? 13 : 11,
+                          fontSize: isLatest ? 17 : 13,
                           fontWeight: 800,
                           fontFamily: 'monospace',
                           display: 'flex',
@@ -667,12 +676,12 @@ export const ClaimMechanismSlide: React.FC<SlideProps> = ({ isActive, goToSlide 
                           justifyContent: 'center',
                           lineHeight: 1,
                         }}>{ev.step}</span>
-                        <span style={{ fontSize: isLatest ? 18 : 14, flexShrink: 0 }}>{ev.icon}</span>
+                        <span style={{ fontSize: isLatest ? 26 : 18, flexShrink: 0 }}>{ev.icon}</span>
                         <div style={{
-                          fontSize: isLatest ? 16 : 13,
+                          fontSize: isLatest ? 20 : 15,
                           color: ev.color,
                           lineHeight: 1.4,
-                          fontWeight: isLatest ? 700 : 500,
+                          fontWeight: isLatest ? 800 : 600,
                         }}>{ev.label}</div>
                       </div>
                     </motion.div>

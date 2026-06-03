@@ -383,8 +383,8 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                   {labelText.split('\n').map((line, li) => (
                     <text key={li} x={labelX} y={labelY + li * 13} textAnchor="middle"
                       fill={isActive ? '#0f172a' : '#475569'}
-                      fontSize="12" fontFamily="monospace"
-                      fontWeight={isActive ? 700 : 500}
+                      fontSize={isActive ? 14 : 12} fontFamily="monospace"
+                      fontWeight={isActive ? 800 : 500}
                       style={{ transition: 'fill 0.3s' }}>
                       {line}
                     </text>
@@ -429,7 +429,8 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                     opacity={isCurrent ? 1 : 0.5}
                   />
                   <text x={state.x + 6} y={state.y + 6} textAnchor="middle"
-                    fill={state.color} fontSize="15" fontWeight="700" fontFamily="monospace">
+                    fill={state.color} fontSize={isCurrent ? 18 : 15} fontWeight={isCurrent ? 800 : 700} fontFamily="monospace"
+                    style={{ transition: 'font-size 0.3s' }}>
                     {state.label}
                   </text>
                   {isCurrent && (
@@ -554,38 +555,38 @@ export const StateMachineSlide: React.FC<SlideProps> = ({ isActive, goToSlide })
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       style={{
-                        padding: isLatest ? '12px 14px' : '7px 14px',
+                        padding: isLatest ? '15px 14px' : '8px 14px',
                         borderBottom: '1px solid #f8fafc',
                         borderLeft: isLatest ? `4px solid ${toColor}` : '4px solid transparent',
                         background: isLatest ? `${toColor}0e` : 'transparent',
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontSize: isLatest ? 18 : 15 }}>{h.icon}</span>
+                        <span style={{ fontSize: isLatest ? 24 : 15 }}>{h.icon}</span>
                         <span style={{
                           color: stateMap[h.from]?.color || '#475569',
                           fontWeight: 800,
                           fontFamily: 'monospace',
-                          fontSize: isLatest ? 15 : 13,
+                          fontSize: isLatest ? 19 : 13,
                         }}>
                           {h.from}
                         </span>
-                        <span style={{ color: '#475569', fontSize: isLatest ? 15 : 13 }}>→</span>
+                        <span style={{ color: '#475569', fontSize: isLatest ? 19 : 13 }}>→</span>
                         <span style={{
                           color: toColor,
                           fontWeight: 800,
                           fontFamily: 'monospace',
-                          fontSize: isLatest ? 15 : 13,
+                          fontSize: isLatest ? 19 : 13,
                         }}>
                           {h.to}
                         </span>
                       </div>
                       <div style={{
-                        fontSize: isLatest ? 13 : 12,
-                        color: isLatest ? '#334155' : '#475569',
-                        marginLeft: isLatest ? 30 : 27,
-                        marginTop: 2,
-                        fontWeight: isLatest ? 600 : 500,
+                        fontSize: isLatest ? 16 : 12,
+                        color: isLatest ? '#0f172a' : '#475569',
+                        marginLeft: isLatest ? 34 : 27,
+                        marginTop: 3,
+                        fontWeight: isLatest ? 700 : 500,
                       }}>
                         {h.action}
                       </div>
