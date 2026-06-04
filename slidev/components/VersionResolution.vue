@@ -15,6 +15,31 @@
       <SpeedControl id="version-speed" />
     </div>
 
+    <!-- Semver explainer -->
+    <div class="semver-explainer">
+      <div class="semver-parts">
+        <div class="semver-part">
+          <span class="semver-digit major">1</span>
+          <span class="semver-dot">.</span>
+          <span class="semver-digit minor">2</span>
+          <span class="semver-dot">.</span>
+          <span class="semver-digit patch">3</span>
+        </div>
+        <div class="semver-labels">
+          <span class="semver-label major">Major</span>
+          <span class="semver-spacer"></span>
+          <span class="semver-label minor">Minor</span>
+          <span class="semver-spacer"></span>
+          <span class="semver-label patch">Patch</span>
+        </div>
+        <div class="semver-descriptions">
+          <span class="semver-desc major">Breaking changes</span>
+          <span class="semver-desc minor">New features</span>
+          <span class="semver-desc patch">Bug fixes</span>
+        </div>
+      </div>
+    </div>
+
     <div class="animation-area">
       <!-- Request -->
       <div class="request-section">
@@ -454,6 +479,86 @@ watchRestart(isRunning, () => {
   font-size: 1.1rem;
   color: #cbd5e1;
 }
+
+.semver-explainer {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.6rem;
+  padding: 0.5rem 1rem;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+.semver-parts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.semver-part {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+}
+
+.semver-digit {
+  font-family: 'Fira Code', monospace;
+  font-size: 1.4rem;
+  font-weight: 800;
+  padding: 0.1rem 0.6rem;
+  border-radius: 4px;
+}
+
+.semver-digit.major { color: #dc2626; background: #fef2f2; }
+.semver-digit.minor { color: #2563eb; background: #eff6ff; }
+.semver-digit.patch { color: #16a34a; background: #f0fdf4; }
+
+.semver-dot {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #94a3b8;
+  padding: 0 0.1rem;
+}
+
+.semver-labels {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.semver-spacer {
+  width: 1rem;
+}
+
+.semver-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  width: 2.6rem;
+  text-align: center;
+}
+
+.semver-label.major { color: #dc2626; }
+.semver-label.minor { color: #2563eb; }
+.semver-label.patch { color: #16a34a; }
+
+.semver-descriptions {
+  display: flex;
+  gap: 1rem;
+}
+
+.semver-desc {
+  font-size: 0.6rem;
+  color: #64748b;
+  text-align: center;
+}
+
+.semver-desc.major { color: #b91c1c; }
+.semver-desc.minor { color: #1d4ed8; }
+.semver-desc.patch { color: #15803d; }
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(5px); }
