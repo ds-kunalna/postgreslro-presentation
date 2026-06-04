@@ -1,0 +1,15 @@
+# CODEOWNERS file for postgreslro-presentation
+#
+# This file defines who is automatically requested for review when
+# files matching specific patterns are changed in a pull request.
+#
+# Syntax:
+# pattern @username @team-name
+#
+# Examples:
+# * @ds-kunalna                    # Default owner for everything
+# /slidev/ @ds-kunalna             # Owner for slidev directory
+# *.md @ds-kunalna                 # Owner for markdown files
+
+# Default owner for all files in the repo
+* @ds-kunalna
