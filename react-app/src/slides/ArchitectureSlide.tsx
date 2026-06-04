@@ -329,8 +329,8 @@ const LAYER_INFO: Record<LayerKey, {
         explain: 'Same protocol Google Cloud uses. Any compliant generated client stub works — no custom SDK, no Anthropic-specific quirks.',
       },
       {
-        headline: 'Three RPCs: Compute, GetOperation, CancelOperation',
-        explain: 'Start a job, poll for status, ask to cancel. That is the entire client-facing surface — nothing else to learn.',
+        headline: 'Six client RPCs cover the full LRO lifecycle',
+        explain: 'Compute starts a job. GetOperation, WaitOperation, and ListOperations read status. CancelOperation and DeleteOperation end one. (Workers also talk to the Handler via a separate ClaimWorkItem / RefreshClaim / ReleaseWorkItem API — internal, never exposed to clients.)',
       },
       {
         headline: 'Auth, validation, delegation — no business logic of its own',
