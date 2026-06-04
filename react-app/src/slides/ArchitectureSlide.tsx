@@ -318,27 +318,27 @@ const LAYER_INFO: Record<LayerKey, {
     name: 'Handler',
     file: 'lro/handler.go',
     color: '#3b82f6',
-    tagline: 'the gRPC entry point — receives RPC calls from your clients',
+    tagline: 'the gRPC entry point that receives RPC calls from your clients',
     points: [
       {
-        headline: 'The gRPC entry point — your clients land here',
+        headline: 'The gRPC entry point where your clients land',
         explain: 'Every long-running call from the outside world enters at this layer. Nothing else in your service knows the operation is long-running.',
       },
       {
         headline: 'Implements the standard google.longrunning.Operations interface',
-        explain: 'Same protocol Google Cloud uses. Any compliant generated client stub works — no custom SDK, no Anthropic-specific quirks.',
+        explain: 'Same protocol Google Cloud uses. Any compliant generated client stub works. No custom SDK, no Anthropic-specific quirks.',
       },
       {
         headline: 'Six client RPCs cover the full LRO lifecycle',
-        explain: 'Compute starts a job. GetOperation, WaitOperation, and ListOperations read status. CancelOperation and DeleteOperation end one. (Workers also talk to the Handler via a separate ClaimWorkItem / RefreshClaim / ReleaseWorkItem API — internal, never exposed to clients.)',
+        explain: 'Compute starts a job. GetOperation, WaitOperation, and ListOperations read status. CancelOperation and DeleteOperation end one. (Workers also talk to the Handler via a separate ClaimWorkItem / RefreshClaim / ReleaseWorkItem API, which is internal and never exposed to clients.)',
       },
       {
-        headline: 'Auth, validation, delegation — no business logic of its own',
+        headline: 'Auth, validation, delegation: no business logic of its own',
         explain: 'Verifies the caller, checks the request shape, then hands off to the Service. The Handler itself never decides what the job does.',
       },
       {
         headline: 'One line of setup to register on your gRPC server',
-        explain: 'Wire it like any other gRPC service. The Handler ships ready-to-use — you do not subclass it or override anything.',
+        explain: 'Wire it like any other gRPC service. The Handler ships ready-to-use. You do not subclass it or override anything.',
       },
     ],
   },
@@ -347,7 +347,7 @@ const LAYER_INFO: Record<LayerKey, {
     name: 'Service',
     file: 'lro/service.go',
     color: '#8b5cf6',
-    tagline: 'orchestrates the LRO lifecycle — where your business logic plugs in',
+    tagline: 'orchestrates the LRO lifecycle, the seam where your business logic plugs in',
     points: [
       {
         headline: 'The only layer where you write code for YOUR operation',
@@ -358,12 +358,12 @@ const LAYER_INFO: Record<LayerKey, {
         explain: 'Builds the work-item row, attaches metadata, persists it. After this returns, the request survives even if every worker is down.',
       },
       {
-        headline: 'Cache-key deduplication — same request, same Operation handle',
+        headline: 'Cache-key deduplication: same request, same Operation handle',
         explain: 'If the same request arrives twice (retry, double-click, network flake), the second caller gets back the first call’s handle. No double work.',
       },
       {
         headline: 'Routes work to compatible worker versions',
-        explain: 'During rolling deploys, old workers finish in-flight jobs while new workers pick up new requests — never crossing versions.',
+        explain: 'During rolling deploys, old workers finish in-flight jobs while new workers pick up new requests. Versions never cross.',
       },
       {
         headline: 'You provide just two callbacks: validator and result unmarshaller',
@@ -371,7 +371,7 @@ const LAYER_INFO: Record<LayerKey, {
       },
       {
         headline: 'Talks to the Repository for all persistence',
-        explain: 'The Service never sees SQL. It calls Go methods — easy to test, easy to mock, easy to reason about.',
+        explain: 'The Service never sees SQL. It calls Go methods. Easy to test, easy to mock, easy to reason about.',
       },
     ],
   },
@@ -380,10 +380,10 @@ const LAYER_INFO: Record<LayerKey, {
     name: 'Repository',
     file: 'lro/repository.go',
     color: '#f97316',
-    tagline: 'owns all the SQL — you call methods, never write a query',
+    tagline: 'owns all the SQL; you call methods, never write a query',
     points: [
       {
-        headline: 'The only layer that knows SQL — everything else is SQL-free',
+        headline: 'The only layer that knows SQL; everything else is SQL-free',
         explain: 'Every query in the package lives here. The Handler and Service never see a SQL string in their lives.',
       },
       {
@@ -395,15 +395,15 @@ const LAYER_INFO: Record<LayerKey, {
         explain: 'Enqueue, Claim, RefreshClaim, ReleaseWorkItem, Cancel. The state machine on slide 3 maps almost 1:1 to these calls.',
       },
       {
-        headline: 'This is where FOR UPDATE SKIP LOCKED lives — see slide 2',
-        explain: 'The race-free claim mechanism is a single SQL clause inside ClaimWorkItem. Nothing clever in Go — all the magic is the database.',
+        headline: 'This is where FOR UPDATE SKIP LOCKED lives (see slide 2)',
+        explain: 'The race-free claim mechanism is a single SQL clause inside ClaimWorkItem. Nothing clever in Go. All the magic is the database.',
       },
       {
         headline: 'Database migrations ship with the package',
-        explain: 'You do not write schema. The lro/dbmigrations/ folder has the create-table SQL — run it as part of your deploy and the tables exist.',
+        explain: 'You do not write schema. The lro/dbmigrations/ folder has the create-table SQL. Run it as part of your deploy and the tables exist.',
       },
       {
-        headline: 'No ORM, no query builder — raw SQL behind a clean interface',
+        headline: 'No ORM, no query builder, just raw SQL behind a clean interface',
         explain: 'What you see in the SQL panel on slide 2 is exactly what runs. Easy to audit, easy to optimize, easy to add indexes.',
       },
     ],
@@ -413,11 +413,11 @@ const LAYER_INFO: Record<LayerKey, {
     name: 'PostgreSQL',
     file: 'your existing database',
     color: '#06b6d4',
-    tagline: 'the single source of truth — every piece of LRO state lives here',
+    tagline: 'the single source of truth; every piece of LRO state lives here',
     linkTo: { slide: 'Database Schema', label: 'Database Schema' },
     points: [
       {
-        headline: 'One database holds everything — no extra infra to run',
+        headline: 'One database holds everything, no extra infra to run',
         explain: 'Pending jobs, in-progress claims, results, errors all live in one Postgres instance. One thing to back up, one thing to monitor.',
       },
       {
@@ -426,7 +426,7 @@ const LAYER_INFO: Record<LayerKey, {
       },
       {
         headline: 'Stores the request, the result, and everything in between',
-        explain: 'Original payload, claim metadata, heartbeat timestamps, final output bytes — all in the same row, all queryable with plain SQL.',
+        explain: 'Original payload, claim metadata, heartbeat timestamps, final output bytes, all in the same row, all queryable with plain SQL.',
       },
       {
         headline: 'FOR UPDATE SKIP LOCKED makes parallel workers race-free',
@@ -434,7 +434,7 @@ const LAYER_INFO: Record<LayerKey, {
       },
       {
         headline: 'Crash recovery is just a timestamp check',
-        explain: 'When a worker dies, its claim expires automatically. Another worker reclaims the row on its next poll — no retry logic in your Go code.',
+        explain: 'When a worker dies, its claim expires automatically. Another worker reclaims the row on its next poll. No retry logic in your Go code.',
       },
       {
         headline: 'Your existing Postgres backups already cover LROs',
@@ -451,19 +451,19 @@ const LAYER_INFO: Record<LayerKey, {
     linkTo: { slide: 'Claim Mechanism', label: 'Claim Mechanism' },
     points: [
       {
-        headline: 'Runs in its own pod — separate from your gRPC service',
+        headline: 'Runs in its own pod, separate from your gRPC service',
         explain: 'Scale workers independently of request handlers. CPU-heavy jobs do not steal capacity from latency-sensitive API calls.',
       },
       {
         headline: 'A simple loop: claim a row, process it, write the result, repeat',
-        explain: 'That is the worker’s entire lifecycle. No queue subscription, no message ack — just SELECT, work, UPDATE, loop.',
+        explain: 'That is the worker’s entire lifecycle. No queue subscription, no message ack, just SELECT, work, UPDATE, loop.',
       },
       {
         headline: 'Heartbeats every few seconds to keep the claim alive',
         explain: 'A plain UPDATE that bumps claimed_until forward. If heartbeats stop (crash, network partition), the claim expires automatically.',
       },
       {
-        headline: 'No coordination between workers — Postgres is the only meeting point',
+        headline: 'No coordination between workers; Postgres is the only meeting point',
         explain: 'No leader election, no shared memory, no service mesh. Workers do not know about each other and do not need to.',
       },
       {
@@ -472,7 +472,7 @@ const LAYER_INFO: Record<LayerKey, {
       },
       {
         headline: 'You decide what "processing" means',
-        explain: 'The worker calls your handler function with the request. Image rendering, ML inference, report generation — whatever your operation actually does.',
+        explain: 'The worker calls your handler function with the request. Image rendering, ML inference, report generation, whatever your operation actually does.',
       },
     ],
   },
