@@ -65,11 +65,20 @@ layout: center
 
 ### Questions?
 
-<div class="mt-12 text-xs text-gray-500">
+<div class="mt-12 text-xs text-black">
+
+#### How was this presentation made?
 
 _This entire presentation was generated with [Claude Code](https://claude.ai/code)_
 
+Available here: **<https://github.com/ds-kunalna/postgreslro-presentation>**
+
 **Languages:** TypeScript, JavaScript, Vue 3, Markdown  
-**Core:** Slidev 52.15, Vite 7.3, UnoCSS 66.6, Node.js 20+  
+
+**Core libraries/frameworks:**
+- Slidev - Vue 3-based presentation framework for developers: https://github.com/slidevjs/slidev
+- Vite - Modern build tool and dev server: https://vitejs.dev/
+- UnoCSS - Lightweight CSS engine: https://github.com/unocss/unocss
+- Node.js - JavaScript runtime: https://nodejs.org/
 
 </div>
